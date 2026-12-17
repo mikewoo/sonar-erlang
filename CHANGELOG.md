@@ -1,6 +1,21 @@
 # Changelog
 
-## 1.7.0 (unreleased)
+## 1.7.1 (2026-12-18)
+
+The plugin is now maintained independently at https://github.com/mikewoo/sonar-erlang. Rules, quality
+profiles and report import are the same as in 1.7.0.
+
+### Changed
+
+- The organization, homepage, source and issue tracker links that SonarQube shows for the plugin point to
+  this repository instead of Evolution and evolution-gaming/sonar-erlang
+
+### Added
+
+- The full texts of the GNU LGPL v3 (`COPYING.LESSER`) and GNU GPL v3 (`COPYING`), in the repository and
+  in `META-INF` of the plugin jar
+
+## 1.7.0 (2026-12-17)
 
 ### Added
 
