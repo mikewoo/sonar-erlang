@@ -1,10 +1,13 @@
-![Build](https://github.com/evolution-gaming/sonar-erlang/workflows/Build/badge.svg?branch=master)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=evolution-gaming_sonar-erlang&metric=alert_status)](https://sonarcloud.io/dashboard?id=evolution-gaming_sonar-erlang)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=evolution-gaming_sonar-erlang&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=evolution-gaming_sonar-erlang)
+[![Build](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml)
 
 # About
 
 SonarQube server Erlang language plugin.
+
+This plugin is maintained independently at https://github.com/mikewoo/sonar-erlang. It continues
+[evolution-gaming/sonar-erlang](https://github.com/evolution-gaming/sonar-erlang) from its version 1.6.1
+and is not affiliated with or endorsed by Evolution. The authors of earlier versions are credited in the
+copyright notices of the source files.
 
 ## Description / Features
 
@@ -186,7 +189,7 @@ docker build . -t sonar-erlang-build
 
 ### Contributing
 
-Simply create a new GitHub Issue in 2 categories: suggestion, or a bug report.
+Simply create a new [GitHub issue](https://github.com/mikewoo/sonar-erlang/issues) in 2 categories: suggestion, or a bug report.
 If possible, include any useful data like logs, examples, code etc.
 
 ## License
