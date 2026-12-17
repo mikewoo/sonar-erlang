@@ -188,3 +188,9 @@ docker build . -t sonar-erlang-build
 
 Simply create a new GitHub Issue in 2 categories: suggestion, or a bug report.
 If possible, include any useful data like logs, examples, code etc.
+
+## License
+
+This plugin is licensed under the GNU Lesser General Public License, version 3 or (at your option) any
+later version. See [COPYING.LESSER](COPYING.LESSER), and [COPYING](COPYING) for the GNU General Public
+License that it builds on.
