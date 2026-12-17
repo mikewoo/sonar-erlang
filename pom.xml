@@ -19,8 +19,8 @@
     <url/>
     <inceptionYear>2012</inceptionYear>
     <organization>
-        <name>Evolution</name>
-        <url>https://www.evolution.com</url>
+        <name>MingMing Gui</name>
+        <url>https://github.com/mikewoo</url>
     </organization>
     <licenses>
         <license>
@@ -47,6 +47,10 @@
             <id>danirukun</id>
             <name>Daniils Petrovs</name>
         </developer>
+        <developer>
+            <id>mikewoo</id>
+            <name>MingMing Gui</name>
+        </developer>
     </developers>
 
     <modules>
@@ -57,14 +61,14 @@
     </modules>
 
     <scm>
-        <connection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</connection>
-        <developerConnection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</developerConnection>
-        <url>https://github.com/evolution-gaming/sonar-erlang</url>
+        <connection>scm:git:git@github.com:mikewoo/sonar-erlang.git</connection>
+        <developerConnection>scm:git:git@github.com:mikewoo/sonar-erlang.git</developerConnection>
+        <url>https://github.com/mikewoo/sonar-erlang</url>
         <tag>HEAD</tag>
     </scm>
     <issueManagement>
         <system>GitHub Issues</system>
-        <url>https://github.com/evolution-gaming/sonar-erlang/issues</url>
+        <url>https://github.com/mikewoo/sonar-erlang/issues</url>
     </issueManagement>
 
     <properties>
