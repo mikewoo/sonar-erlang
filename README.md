@@ -1,4 +1,4 @@
-[![Build](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml)
+[![Build](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml)
 
 # About
 
