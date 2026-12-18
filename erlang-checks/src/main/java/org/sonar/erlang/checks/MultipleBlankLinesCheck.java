@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -75,7 +76,10 @@ public class MultipleBlankLinesCheck extends SquidCheck<LexerlessGrammar> implem
 
   @Override
   public void visitToken(Token token) {
-    if (!token.isGeneratedCode() && !checkedLines.contains(token.getLine())) {
+    if (token.isGeneratedCode()) {
+      return;
+    }
+    if (!checkedLines.contains(token.getLine())) {
       int previousLine = checkedLines.isEmpty() ? 0 : checkedLines.get(checkedLines.size() - 1);
       if (checkBlankLines(token, previousLine)) {
         getContext().createLineViolation(this,
@@ -84,7 +88,11 @@ public class MultipleBlankLinesCheck extends SquidCheck<LexerlessGrammar> implem
       }
       checkedLines.add(token.getLine());
     }
-
+    int endLine = TokenLines.endLine(token);
+    if (endLine > token.getLine() && !checkedLines.contains(endLine)) {
+      // Blank lines inside a multiline literal are content, not formatting violations.
+      checkedLines.add(endLine);
+    }
   }
 
   private boolean compare(int line1, int line2, int comp) {

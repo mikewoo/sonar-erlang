@@ -11,7 +11,7 @@
 
     <groupId>com.evolution.sonarqube.erlang</groupId>
     <artifactId>erlang</artifactId>
-    <version>1.6.1-SNAPSHOT</version>
+    <version>1.7.1</version>
     <packaging>pom</packaging>
 
     <name>Erlang</name>
@@ -19,8 +19,8 @@
     <url/>
     <inceptionYear>2012</inceptionYear>
     <organization>
-        <name>Evolution</name>
-        <url>https://www.evolution.com</url>
+        <name>MingMing Gui</name>
+        <url>https://github.com/mikewoo</url>
     </organization>
     <licenses>
         <license>
@@ -47,6 +47,10 @@
             <id>danirukun</id>
             <name>Daniils Petrovs</name>
         </developer>
+        <developer>
+            <id>mikewoo</id>
+            <name>MingMing Gui</name>
+        </developer>
     </developers>
 
     <modules>
@@ -57,14 +61,14 @@
     </modules>
 
     <scm>
-        <connection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</connection>
-        <developerConnection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</developerConnection>
-        <url>https://github.com/evolution-gaming/sonar-erlang</url>
+        <connection>scm:git:git@github.com:mikewoo/sonar-erlang.git</connection>
+        <developerConnection>scm:git:git@github.com:mikewoo/sonar-erlang.git</developerConnection>
+        <url>https://github.com/mikewoo/sonar-erlang</url>
         <tag>HEAD</tag>
     </scm>
     <issueManagement>
         <system>GitHub Issues</system>
-        <url>https://github.com/evolution-gaming/sonar-erlang/issues</url>
+        <url>https://github.com/mikewoo/sonar-erlang/issues</url>
     </issueManagement>
 
     <properties>
@@ -73,6 +77,8 @@
         <sonar.api.plugin.version>9.14.0.375</sonar.api.plugin.version>
         <sslr.version>1.24.0.633</sslr.version>
         <maven.test.redirectTestOutputToFile>true</maven.test.redirectTestOutputToFile>
+        <!-- Mockito 1.x (cglib) needs this on JDK 16+. JaCoCo's prepare-agent prepends its agent to it. -->
+        <argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
 	<sonar.coverage.jacoco.xmlReportPaths>${_rootdir}/sonar-erlang-plugin/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
@@ -206,7 +212,7 @@
 	    <plugin>
                 <groupId>org.jacoco</groupId>
 		<artifactId>jacoco-maven-plugin</artifactId>
-		<version>0.8.7</version>
+		<version>0.8.16</version>
 		<executions>
 		    <execution>
                         <id>default-prepare-agent</id>
@@ -220,6 +226,10 @@
 			    <goal>report-aggregate</goal>
 			</goals>
 			<phase>verify</phase>
+			<configuration>
+			    <!-- Without this the plugin module's own classes are left out of the report Sonar reads. -->
+			    <includeCurrentProject>true</includeCurrentProject>
+			</configuration>
 		    </execution>
 		</executions>
 	    </plugin>

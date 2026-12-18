@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -22,11 +23,8 @@ package org.sonar.plugins.erlang.elvis;
 
 import org.apache.commons.io.FilenameUtils;
 import org.sonar.api.batch.fs.InputFile;
-import org.sonar.api.batch.fs.TextRange;
 import org.sonar.api.batch.rule.ActiveRule;
 import org.sonar.api.batch.sensor.SensorContext;
-import org.sonar.api.batch.sensor.issue.NewIssue;
-import org.sonar.api.batch.sensor.issue.NewIssueLocation;
 import org.sonar.api.config.Configuration;
 import org.sonar.api.rule.RuleKey;
 import org.sonar.api.utils.log.Logger;
@@ -35,6 +33,7 @@ import org.sonar.plugins.erlang.ErlangPlugin;
 import org.sonar.plugins.erlang.ErlangUtils;
 import org.sonar.plugins.erlang.xml.XmlRuleManager;
 
+import javax.annotation.CheckForNull;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,7 +45,15 @@ import java.util.regex.Pattern;
  */
 public class ElvisReportParser {
 
-  private static final String ELVIS_VIOLATION_ROW_REGEX = "([^ :]*):([^ :]*):([^ :]*):(.*)";
+  /**
+   * One row of Elvis's parsable output: {@code file:line:rule:message}. File-level findings (for
+   * example {@code no_god_modules}) carry no node, so Elvis prints line -1 for them.
+   * <p>
+   * This matches the {@code :line:rule:} part only. Its first match after the first character ends
+   * the file path (which may itself hold colons, e.g. a Windows drive letter) and the rest is the
+   * message. Groups: 1 line, 2 rule name.
+   */
+  private static final String ELVIS_VIOLATION_FIELDS_REGEX = ":(-?\\d+):(\\w+):";
   private static final String REPO_KEY = ElvisRuleDefinition.REPOSITORY_KEY;
   private static final Logger LOG = Loggers.get(ElvisReportParser.class);
   private final SensorContext context;
@@ -103,31 +110,13 @@ public class ElvisReportParser {
 
     try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
       String strLine;
-      Pattern pattern = Pattern.compile(ELVIS_VIOLATION_ROW_REGEX);
+      Pattern pattern = Pattern.compile(ELVIS_VIOLATION_FIELDS_REGEX);
 
       while ((strLine = bufferedReader.readLine()) != null) {
         Matcher matcher = pattern.matcher(strLine);
-
-        if (!matcher.matches()) continue;
-
-        String fileName = matcher.group(1);
-        String lineNumber = matcher.group(2);
-        String ruleName = matcher.group(3);
-        String comment = matcher.group(4).trim();
-
-        String key = elvisRuleManager.getRuleKeyByMessage(ruleName);
-
-        RuleKey ruleKey = RuleKey.of(REPO_KEY, key);
-        ActiveRule rule = context.activeRules().find(ruleKey);
-        if (rule != null) {
-
-          String filePattern = "**/" + FilenameUtils.getName(fileName);
-          InputFile inputFile = context.fileSystem().inputFile(
-                  context.fileSystem().predicates().matchesPathPattern(filePattern));
-          if (inputFile != null) {
-            NewIssue issue = getNewIssue(lineNumber, comment, ruleKey, inputFile);
-            issue.save();
-          }
+        // Start at 1 so the file path is never empty.
+        if (!strLine.isEmpty() && matcher.find(1)) {
+          saveIssue(elvisRuleManager, matcher, strLine);
         }
       }
     } catch (FileNotFoundException e) {
@@ -137,15 +126,53 @@ public class ElvisReportParser {
     }
   }
 
-  private NewIssue getNewIssue(String line, String message, RuleKey ruleKey, InputFile inputFile) {
-    TextRange range = inputFile.selectLine(Integer.parseInt(line));
-    NewIssue issue = context.newIssue().forRule(ruleKey);
-    NewIssueLocation location = issue.newLocation()
-            .on(inputFile)
-            .at(range)
-            .message(message);
+  private void saveIssue(XmlRuleManager elvisRuleManager, Matcher matcher, String strLine) {
+    String fileName = strLine.substring(0, matcher.start());
+    String lineNumber = matcher.group(1);
+    String ruleName = matcher.group(2);
+    String comment = strLine.substring(matcher.end()).trim();
 
-    issue.at(location);
-    return issue;
+    String key = elvisRuleManager.getRuleKeyByMessage(ruleName);
+
+    RuleKey ruleKey = RuleKey.of(REPO_KEY, key);
+    ActiveRule rule = context.activeRules().find(ruleKey);
+    if (rule == null) {
+      return;
+    }
+
+    InputFile inputFile = findByPath(fileName);
+    if (inputFile != null) {
+      ErlangUtils.newIssue(context, ruleKey, inputFile, comment, validLine(inputFile, lineNumber)).save();
+    } else {
+      LOG.debug("Elvis: no unique project file found for line: {}", strLine);
+    }
+  }
+
+  /**
+   * Find the reported file by its path, then relative to a sub-project, then by its name alone.
+   * Each step must match exactly one file, so files that share a name are not mixed up.
+   */
+  @CheckForNull
+  private InputFile findByPath(String path) {
+    InputFile inputFile = ErlangUtils.findByPath(context, path);
+    if (inputFile == null) {
+      inputFile = ErlangUtils.findUnique(context,
+          context.fileSystem().predicates().matchesPathPattern("**/" + FilenameUtils.getName(path)));
+    }
+    return inputFile;
+  }
+
+  /**
+   * Return the line when it is inside the file, otherwise null so the issue is reported on the
+   * file only (Elvis prints -1 for file-level findings).
+   */
+  @CheckForNull
+  private static Integer validLine(InputFile inputFile, String lineText) {
+    try {
+      int line = Integer.parseInt(lineText);
+      return line >= 1 && line <= inputFile.lines() ? line : null;
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 }

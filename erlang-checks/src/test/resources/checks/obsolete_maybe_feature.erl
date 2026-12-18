@@ -1,0 +1,35 @@
+-module(obsolete_maybe_feature).
+-feature(maybe_expr, enable).
+-feature(maybe_expr, disable).
+-if(?OTP_RELEASE < 27).
+-feature(maybe_expr, enable).
+-endif.
+-feature(other_feature, enable).
+-feature('maybe_expr', enable).
+-ifdef(LEGACY).
+-feature(maybe_expr, enable).
+-else.
+-endif.
+-ifdef(OTP_RELEASE).
+-if(?OTP_RELEASE >= 25).
+-ifdef(LEGACY).
+-feature(maybe_expr, enable).
+-endif.
+-endif.
+-endif.
+-ifdef(MY_OTP_RELEASE_X).
+-feature(maybe_expr, enable).
+-endif.
+-if(?LEGACY_LEVEL > 1).
+-elif(?OTP_RELEASE < 27).
+-feature(maybe_expr, enable).
+-endif.
+-if(?OTP_RELEASE >= 27).
+-else.
+-feature(maybe_expr, enable).
+-endif.
+-feature(maybe_expr, % still needed?
+         enable).
+-export([f/1]).
+
+f(X) -> X.
