@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -21,7 +22,6 @@
 package org.sonar.erlang.checks;
 
 
-import org.sonar.check.BelongsToProfile;
 import org.sonar.check.Priority;
 import org.sonar.check.Rule;
 import org.sonar.check.RuleProperty;
@@ -30,7 +30,6 @@ import org.sonar.squidbridge.checks.AbstractCommentRegularExpressionCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
 @Rule(key = "BlockSeparatorCharacter", priority = Priority.MAJOR)
-@BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
 @SqaleConstantRemediation("1min")
 public class BlockSeparatorCharacterCheck extends
   AbstractCommentRegularExpressionCheck<LexerlessGrammar> {

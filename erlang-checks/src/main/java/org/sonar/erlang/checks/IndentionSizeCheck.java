@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -23,7 +24,6 @@ package org.sonar.erlang.checks;
 import com.sonar.sslr.api.AstAndTokenVisitor;
 import com.sonar.sslr.api.AstNode;
 import com.sonar.sslr.api.Token;
-import org.sonar.check.BelongsToProfile;
 import org.sonar.check.Priority;
 import org.sonar.check.Rule;
 import org.sonar.check.RuleProperty;
@@ -32,11 +32,11 @@ import org.sonar.squidbridge.checks.SquidCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
 @Rule(key = "IndentionSize", priority = Priority.MAJOR)
-@BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
 @SqaleConstantRemediation("1min")
 public class IndentionSizeCheck extends SquidCheck<LexerlessGrammar> implements AstAndTokenVisitor {
 
   private Token previousToken;
+  private int previousTokenEndLine;
   private int numOfViolations = 0;
 
   @RuleProperty(key = "regularExpression", defaultValue = "4")
@@ -45,32 +45,37 @@ public class IndentionSizeCheck extends SquidCheck<LexerlessGrammar> implements 
   @Override
   public void visitFile(AstNode astNode) {
     previousToken = null;
+    previousTokenEndLine = 0;
     numOfViolations = 0;
   }
 
   @Override
   public void leaveFile(AstNode astNode) {
     previousToken = null;
+    previousTokenEndLine = 0;
   }
 
   @Override
   public void visitToken(Token token) {
-    if (numOfViolations < 100 && !token.isGeneratedCode() && (previousToken == null || previousToken.getLine() != token.getLine())){
-      if (token.getColumn() % indentionSize != 0) {
-        getContext()
-          .createLineViolation(
-            this,
-            "The line starts with {0, number, integer} characters which is cannot be divided by {1, number, integer}.",
-            token.getLine(), token.getColumn(), indentionSize);
-        numOfViolations++;
-        if (numOfViolations == 100) {
-          getContext().createLineViolation(this,
-            "File has reached 100 indention violation.", token.getLine(),
-            token.getColumn(), indentionSize);
-        }
-      }
-      previousToken = token;
+    if (token.isGeneratedCode()) {
+      return;
     }
+    boolean startsLine = previousToken == null || token.getLine() > previousTokenEndLine;
+    if (numOfViolations < 100 && startsLine && token.getColumn() % indentionSize != 0) {
+      getContext()
+        .createLineViolation(
+          this,
+          "The line starts with {0, number, integer} characters which is cannot be divided by {1, number, integer}.",
+          token.getLine(), token.getColumn(), indentionSize);
+      numOfViolations++;
+      if (numOfViolations == 100) {
+        getContext().createLineViolation(this,
+          "File has reached 100 indention violation.", token.getLine(),
+          token.getColumn(), indentionSize);
+      }
+    }
+    previousToken = token;
+    previousTokenEndLine = TokenLines.endLine(token);
   }
 
 }

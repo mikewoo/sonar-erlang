@@ -5,7 +5,7 @@
   <parent>
     <groupId>com.evolution.sonarqube.erlang</groupId>
     <artifactId>erlang</artifactId>
-    <version>1.6.1-SNAPSHOT</version>
+    <version>1.7.1</version>
   </parent>
 
   <artifactId>sonar-erlang-plugin</artifactId>
@@ -13,12 +13,12 @@
 
   <name>Erlang :: SonarQube Plugin</name>
   <description>Enables analysis of Erlang projects.</description>
-  <url>https://github.com/evolution-gaming/sonar-erlang</url>
+  <url>https://github.com/mikewoo/sonar-erlang</url>
 
   <scm>
-    <connection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</connection>
-    <developerConnection>scm:git:git@github.com:evolution-gaming/sonar-erlang.git</developerConnection>
-    <url>https://github.com/evolution-gaming/sonar-erlang</url>
+    <connection>scm:git:git@github.com:mikewoo/sonar-erlang.git</connection>
+    <developerConnection>scm:git:git@github.com:mikewoo/sonar-erlang.git</developerConnection>
+    <url>https://github.com/mikewoo/sonar-erlang</url>
     <tag>master</tag>
   </scm>
 
@@ -112,6 +112,20 @@
 
   <build>
     <finalName>${project.artifactId}</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- Ship the license texts in the plugin jar. -->
+      <resource>
+        <directory>${_rootdir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes>
+          <include>COPYING</include>
+          <include>COPYING.LESSER</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

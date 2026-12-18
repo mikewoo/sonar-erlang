@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -20,9 +21,17 @@
  */
 package org.sonar.plugins.erlang;
 
+import org.sonar.api.batch.fs.FilePredicate;
+import org.sonar.api.batch.fs.FilePredicates;
+import org.sonar.api.batch.fs.InputFile;
 import org.sonar.api.batch.sensor.SensorContext;
+import org.sonar.api.batch.sensor.issue.NewIssue;
+import org.sonar.api.batch.sensor.issue.NewIssueLocation;
 import org.sonar.api.config.Configuration;
+import org.sonar.api.rule.RuleKey;
 
+import javax.annotation.CheckForNull;
+import javax.annotation.Nullable;
 import java.io.File;
 
 public class ErlangUtils {
@@ -42,6 +51,51 @@ public class ErlangUtils {
             // Try a path from the base directory
             return new File(basePath, fileName);
         }
+    }
+
+    /**
+     * Find a reported file by its path, then relative to a sub-project of the analysed base
+     * directory. Each step must match exactly one file.
+     */
+    @CheckForNull
+    public static InputFile findByPath(SensorContext context, String path) {
+        FilePredicates predicates = context.fileSystem().predicates();
+        InputFile inputFile = findUnique(context, predicates.hasPath(path));
+        if (inputFile == null) {
+            inputFile = findUnique(context, predicates.matchesPathPattern("**/" + path));
+        }
+        return inputFile;
+    }
+
+    /**
+     * Return the only file matching the predicate, or null when there is none or more than one.
+     */
+    @CheckForNull
+    public static InputFile findUnique(SensorContext context, FilePredicate predicate) {
+        InputFile found = null;
+        for (InputFile inputFile : context.fileSystem().inputFiles(predicate)) {
+            if (found != null) {
+                return null;
+            }
+            found = inputFile;
+        }
+        return found;
+    }
+
+    /**
+     * Build an issue on the file, on the given line when it is not null.
+     */
+    public static NewIssue newIssue(SensorContext context, RuleKey ruleKey, InputFile inputFile,
+                                    String message, @Nullable Integer line) {
+        NewIssue issue = context.newIssue().forRule(ruleKey);
+        NewIssueLocation location = issue.newLocation()
+                .on(inputFile)
+                .message(message);
+        if (line != null) {
+            location.at(inputFile.selectLine(line));
+        }
+        issue.at(location);
+        return issue;
     }
 
 }

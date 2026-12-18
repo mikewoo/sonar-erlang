@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -29,6 +30,8 @@ import org.sonar.erlang.parser.ErlangGrammarImpl;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 public class PublicDocumentedApiCounter extends SquidAstVisitor<LexerlessGrammar> {
 
@@ -82,7 +85,7 @@ public class PublicDocumentedApiCounter extends SquidAstVisitor<LexerlessGrammar
   }
 
   @Override
-  public void visitFile(AstNode astNode) {
+  public void visitFile(@Nullable AstNode astNode) {
     if (astNode == null) {
       // file wasn't parsed
       return;
@@ -91,7 +94,7 @@ public class PublicDocumentedApiCounter extends SquidAstVisitor<LexerlessGrammar
   }
 
   @Override
-  public void leaveFile(AstNode astNode) {
+  public void leaveFile(@Nullable AstNode astNode) {
     if (astNode == null) {
       // file wasn't parsed
       return;

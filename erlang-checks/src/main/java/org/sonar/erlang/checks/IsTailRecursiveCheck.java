@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -21,7 +22,6 @@
 package org.sonar.erlang.checks;
 
 import com.sonar.sslr.api.AstNode;
-import org.sonar.check.BelongsToProfile;
 import org.sonar.check.Priority;
 import org.sonar.check.Rule;
 import org.sonar.erlang.parser.ErlangGrammarImpl;
@@ -29,8 +29,9 @@ import org.sonar.squidbridge.annotations.SqaleConstantRemediation;
 import org.sonar.squidbridge.checks.SquidCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
+import javax.annotation.Nullable;
+
 @Rule(key = "IsTailRecursive", priority = Priority.MAJOR, tags = "bug")
-@BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
 @SqaleConstantRemediation("1h")
 public class IsTailRecursiveCheck extends SquidCheck<LexerlessGrammar> {
 
@@ -44,14 +45,16 @@ public class IsTailRecursiveCheck extends SquidCheck<LexerlessGrammar> {
   }
 
   @Override
-  public void visitFile(AstNode astNode) {
+  public void visitFile(@Nullable AstNode astNode) {
     if (astNode == null) {
       // file wasn't parsed
       return;
     }
     actualArity = "";
-    actualModule = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr)
-      .getFirstChild(ErlangGrammarImpl.atom).getTokenOriginalValue();
+    // Header files (.hrl) have no -module attribute
+    AstNode moduleAttr = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr);
+    AstNode moduleName = moduleAttr == null ? null : moduleAttr.getFirstChild(ErlangGrammarImpl.atom);
+    actualModule = moduleName == null ? "" : moduleName.getTokenOriginalValue();
     lastClauseLine = 0;
   }
 
@@ -64,6 +67,10 @@ public class IsTailRecursiveCheck extends SquidCheck<LexerlessGrammar> {
       * Not in a module attribute
       */
       && node.getFirstAncestor(ErlangGrammarImpl.defineAttr) == null
+      /*
+       * Inside a function clause (not a top-level macro call or attribute)
+       */
+      && node.getFirstAncestor(ErlangGrammarImpl.functionClause) != null
       /*
        * Recursive call
        */
@@ -94,7 +101,7 @@ public class IsTailRecursiveCheck extends SquidCheck<LexerlessGrammar> {
     }
   }
 
-  private boolean checkIsLastStatement(AstNode node) {
+  private boolean checkIsLastStatement(@Nullable AstNode node) {
     if (node == null) {
       return true;
     }

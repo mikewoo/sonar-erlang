@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -22,7 +23,6 @@ package org.sonar.erlang.checks;
 
 import com.sonar.sslr.api.AstNode;
 import com.sonar.sslr.api.Trivia;
-import org.sonar.check.BelongsToProfile;
 import org.sonar.check.Priority;
 import org.sonar.check.Rule;
 import org.sonar.check.RuleProperty;
@@ -32,7 +32,6 @@ import org.sonar.squidbridge.checks.SquidCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
 @Rule(key = "MethodHasSpecs", priority = Priority.MAJOR)
-@BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
 @NoSqale
 public class MethodMustHaveSpecs extends SquidCheck<LexerlessGrammar> {
 
@@ -86,7 +85,10 @@ public class MethodMustHaveSpecs extends SquidCheck<LexerlessGrammar> {
   }
 
   private boolean checkAttribute(AstNode node) {
-    return node.getPreviousSibling().getType().equals(ErlangGrammarImpl.spec);
+    // The function can be the first form of its parent (e.g. first form in an
+    // .hrl file or inside an -ifdef/-if block), so there may be no previous sibling
+    AstNode previous = node.getPreviousSibling();
+    return previous != null && previous.getType().equals(ErlangGrammarImpl.spec);
   }
 
   public void setDefaultSpecsType(String specsType) {

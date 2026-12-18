@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -89,7 +90,10 @@ public final class ErlangAstScanner {
     /* Classes = modules */
     builder.withSquidAstVisitor(new SourceCodeBuilderVisitor<>(
             (parentSourceCode, astNode) -> {
-              String className = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr).getFirstChild(ErlangGrammarImpl.atom).getTokenValue();
+              // Header files (.hrl) have no -module attribute
+              AstNode moduleAttr = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr);
+              AstNode moduleName = moduleAttr == null ? null : moduleAttr.getFirstChild(ErlangGrammarImpl.atom);
+              String className = moduleName == null ? "" : moduleName.getTokenValue();
               SourceClass cls = new SourceClass(className + ":"
                 + astNode.getToken().getLine());
               cls.setStartAtLine(astNode.getTokenLine());

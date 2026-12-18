@@ -4,6 +4,7 @@
  * Copyright © 2018 Denes Hegedus (Cursor Insight Ltd.) <hegedenes@cursorinsight.com>
  * Copyright © 2020 Andris Raugulis <moo@arthepsy.eu>
  * Copyright © 2021 Daniils Petrovs <dpetrovs@evolution.com>
+ * Copyright © 2026 MingMing Gui <ahqsgmm@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -26,6 +27,8 @@ import org.sonar.erlang.parser.ErlangGrammarImpl;
 import org.sonar.squidbridge.checks.SquidCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
+import javax.annotation.Nullable;
+
 public class BranchesOfRecursion extends SquidCheck<LexerlessGrammar> {
 
   private String actualArity;
@@ -38,14 +41,16 @@ public class BranchesOfRecursion extends SquidCheck<LexerlessGrammar> {
   }
 
   @Override
-  public void visitFile(AstNode astNode) {
+  public void visitFile(@Nullable AstNode astNode) {
     if (astNode == null) {
       // file wasn't parsed
       return;
     }
     actualArity = "";
-    actualModule = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr)
-      .getFirstChild(ErlangGrammarImpl.atom).getTokenOriginalValue();
+    // Header files (.hrl) have no -module attribute
+    AstNode moduleAttr = astNode.getFirstDescendant(ErlangGrammarImpl.moduleAttr);
+    AstNode moduleName = moduleAttr == null ? null : moduleAttr.getFirstChild(ErlangGrammarImpl.atom);
+    actualModule = moduleName == null ? "" : moduleName.getTokenOriginalValue();
   }
 
   @Override
@@ -53,7 +58,10 @@ public class BranchesOfRecursion extends SquidCheck<LexerlessGrammar> {
     if (ast.getType().equals(ErlangGrammarImpl.functionDeclaration)) {
       actualArity = getArity(ast.getFirstChild(ErlangGrammarImpl.functionClause));
     }
-    if (ast.getType().equals(ErlangGrammarImpl.callExpression) && getArityFromCall(ast).equals(actualArity)) {
+    if (ast.getType().equals(ErlangGrammarImpl.callExpression)
+      // Only calls inside a function clause (not top-level macro forms or attributes)
+      && ast.getFirstAncestor(ErlangGrammarImpl.functionClause) != null
+      && getArityFromCall(ast).equals(actualArity)) {
       getContext().peekSourceCode().add(ErlangMetric.BRANCHES_OF_RECURSION, 1);
     }
   }
