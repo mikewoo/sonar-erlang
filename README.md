@@ -1,4 +1,9 @@
-[![Build](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/mikewoo/sonar-erlang/build.yml?branch=main&label=build&logo=github)](https://github.com/mikewoo/sonar-erlang/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/mikewoo/sonar-erlang?label=release)](https://github.com/mikewoo/sonar-erlang/releases/latest)
+[![SonarQube](https://img.shields.io/badge/SonarQube-26.9_%7C_9.9_LTS_tested-4E9BCD?logo=sonarqube&logoColor=white)](#run-an-analysis-with-other-analyzers)
+[![Erlang/OTP](https://img.shields.io/badge/Erlang%2FOTP-25--29-A90533?logo=erlang&logoColor=white)](#description--features)
+[![JDK](https://img.shields.io/badge/JDK-11%2B-437291?logo=openjdk&logoColor=white)](#development)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue)](COPYING.LESSER)
 
 # About
 
@@ -76,6 +81,9 @@ Maven and Ant can also be used to launch analysis on Erlang projects.
 
 The plugin has been tested with SonarQube Community Build `26.9` (26.9.0.129388), by scanning an
 EMQX-based code base (1,028 Erlang files, about 230,000 lines of code) with no parse errors.
+Version 1.7.1 has also been smoke-tested with SonarQube Community Edition `9.9` LTS (9.9.6.92038): the
+plugin loads, and the Xref and Elvis reports of minimal sample projects are imported with the same
+results as on 26.9.
 
 ### Configuration
 
