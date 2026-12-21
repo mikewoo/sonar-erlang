@@ -79,11 +79,11 @@ A sample project is available on GitHub: https://github.com/SonarSource/sonar-sc
 
 Maven and Ant can also be used to launch analysis on Erlang projects.
 
-The plugin has been tested with SonarQube Community Build `26.9` (26.9.0.129388), by scanning an
-EMQX-based code base (1,028 Erlang files, about 230,000 lines of code) with no parse errors.
-Version 1.7.1 has also been smoke-tested with SonarQube Community Edition `9.9` LTS (9.9.6.92038): the
-plugin loads, and the Xref and Elvis reports of minimal sample projects are imported with the same
-results as on 26.9.
+The plugin has been tested with SonarQube Community Build `26.9` (26.9.0.129388), by scanning three
+real-world Erlang code bases with no parse errors: an EMQX-based code base (1,708 Erlang files, about
+385,000 lines of code), RabbitMQ (865 files) and CouchDB (504 files). Version 1.8.0 has also been
+smoke-tested with SonarQube Community Edition `9.9` LTS (9.9.6.92038): the plugin loads, and the
+Xref and Elvis reports of the sample projects are imported with the same results as with 1.7.1.
 
 ### Configuration
 
