@@ -1,0 +1,5 @@
+# Erlang sources, coverage reports and HTML under these paths are test
+# fixtures for the analyzer, not code of the plugin. Keep them out of
+# GitHub's language statistics. The files and their diffs are unaffected.
+**/src/test/resources/** linguist-vendored
+its/plugin/projects/** linguist-vendored
