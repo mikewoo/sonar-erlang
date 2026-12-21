@@ -67,10 +67,7 @@ public class FunctionDefAndClausesSeparationCheck extends SquidCheck<LexerlessGr
        */
       if (ast.getType().equals(ErlangGrammarImpl.functionDeclaration)) {
         AstNode previousSibling = ast.getPreviousSibling();
-        if (isSpecLikeAttribute(previousSibling)) {
-          // a -spec attribute is part of the definition it precedes
-          check(ast, previousSibling, 0);
-        } else if (!isAttribute(previousSibling) && previousDefinition != null) {
+        if (!isAttribute(previousSibling) && previousDefinition != null) {
           check(ast, previousDefinition, allowedBlankLinesBetweenDefinitions);
         }
         previousDefinition = ast;
@@ -91,21 +88,6 @@ public class FunctionDefAndClausesSeparationCheck extends SquidCheck<LexerlessGr
         }
       }
     }
-  }
-
-  private boolean isSpecLikeAttribute(@Nullable AstNode previous) {
-    if (previous == null) {
-      return false;
-    }
-    if (previous.getType().equals(ErlangGrammarImpl.spec)) {
-      return true;
-    }
-    List<Token> tokens = previous.getTokens();
-    if (tokens.size() >= 2 && "-".equals(tokens.get(0).getValue())) {
-      String tag = tokens.get(1).getValue();
-      return "spec".equals(tag) || "callback".equals(tag);
-    }
-    return false;
   }
 
   private boolean isAttribute(@Nullable AstNode previous) {

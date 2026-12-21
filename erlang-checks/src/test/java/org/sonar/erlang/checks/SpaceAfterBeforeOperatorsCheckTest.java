@@ -38,13 +38,13 @@ public class SpaceAfterBeforeOperatorsCheckTest {
     SourceFile file = TestHelper.scanSingleFile(new File(
       "src/test/resources/checks/spaceafteroperator.erl"), check);
     CheckMessagesVerifier.verify(file.getCheckMessages())
-      .next().atLine(4).withMessage("No space after operator in column: 9.")
-      .next().atLine(5).withMessage("No space after operator in column: 12.")
-      .next().atLine(6).withMessage("No space after operator in column: 5.")
-      .next().atLine(7).withMessage("No space after operator in column: 8.")
-      .next().atLine(9).withMessage("No space after operator in column: 13.")
-      .next().atLine(12).withMessage("No space after operator in column: 5.")
-      .next().atLine(14).withMessage("No space after operator in column: 8.").noMore();
+      .next().atLine(4).withMessage("No space after operator in column: 10.")
+      .next().atLine(5).withMessage("No space after operator in column: 11.")
+      .next().atLine(6).withMessage("No space after operator in column: 6.")
+      .next().atLine(7).withMessage("No space after operator in column: 9.")
+      .next().atLine(9).withMessage("No space after operator in column: 14.")
+      .next().atLine(12).withMessage("No space after operator in column: 6.")
+      .next().atLine(14).withMessage("No space after operator in column: 7.").noMore();
   }
 
   @Test
@@ -54,7 +54,7 @@ public class SpaceAfterBeforeOperatorsCheckTest {
     SourceFile file = TestHelper.scanSingleFile(new File(
       "src/test/resources/checks/spaceafteroperator_contexts.erl"), check);
     CheckMessagesVerifier.verify(file.getCheckMessages())
-      .next().atLine(17).withMessage("No space after operator in column: 5.").noMore();
+      .next().atLine(17).withMessage("No space after operator in column: 6.").noMore();
   }
 
   @Test

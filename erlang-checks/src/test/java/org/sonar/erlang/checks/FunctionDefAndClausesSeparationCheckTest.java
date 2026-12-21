@@ -51,7 +51,6 @@ public class FunctionDefAndClausesSeparationCheckTest {
     SourceFile file = TestHelper.scanSingleFile(new File(
       "src/test/resources/checks/functionseparation_attributes.erl"), check);
     CheckMessagesVerifier.verify(file.getCheckMessages())
-      .next().atLine(15).withMessage("The line has 1 preceding blank line and it should be: 0.")
       .noMore();
   }
 

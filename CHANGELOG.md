@@ -18,15 +18,17 @@
 - `FunctionDefAndClausesSeparation` no longer requires a blank line between an attribute and the function
   that follows it. Before, a function directly after `-define`, `-ifdef`, `-include_lib`, `-compile`,
   `-endif`, `-record`, `-type`, `-dialyzer`, `-undef` or `-else` was reported when it had no blank line
-  above it. A `-spec` attribute is treated as part of the function definition it precedes, so no blank
-  line is required between the spec and the function, while exactly one blank line is still required
-  between two function definitions.
+  above it. Attributes such as `-spec` and `-callback` are not part of the spacing check at all, so
+  both `-spec f().` directly above `f()` and a blank line between them are fine; exactly one blank line
+  is still required between two function definitions.
 - `SpaceAfterBeforeOperators` no longer reports operators that are not binary operators, are on another
-  line, or have a multi-token operand. Before, it reported `/` in arity (`fun foo/1`) and in binary
-  segment types (`Value:8/binary`), even though `/` is never an arithmetic operator in Erlang and is
-  always written without spaces; a unary `-` or `+` (`-1`, `+1`) that by definition takes no space; an
-  operator at the end of a line whose other operand is on the next line; and a pattern match whose left
-  side is a macro (`?IS_MQTT_V5 = Channel`) or a record spanning several lines.
+  line, or are surrounded by more than one space for alignment. Before, it reported `/` in arity
+  (`fun foo/1`) and in binary segment types (`Value:8/binary`), even though `/` is never an arithmetic
+  operator in Erlang and is always written without spaces; a unary `-` or `+` (`-1`, `+1`) that by
+  definition takes no space; an operator at the end of a line whose other operand is on the next line;
+  a pattern match whose left side is a macro (`?IS_MQTT_V5 = Channel`) or a record spanning several
+  lines; and aligned code such as `Scheme   = maps:get(...)`. The message column now points at the
+  operator itself.
 - `ReceiveWithoutAfter` no longer reports a receive that handles `{'DOWN', MRef, process, ...}`. A
   monitor guarantees the DOWN message, so such a receive cannot wait forever: the wait is bounded by the
   monitored process's exit.
