@@ -38,8 +38,10 @@ Examples:
       --label '1.7.1 on 26.9' -o /tmp/snap-171-26.9.json
   scripts/sonar-regression.py compare /tmp/snap-171-26.9.json /tmp/snap-180-26.9.json
 
-Issues are counted with statuses OPEN, CONFIRMED and REOPENED, so issues
-closed by earlier analyses do not count. Hotspots are counted whatever their
+Only open issues are counted, so issues closed by earlier analyses do not
+count: issueStatuses OPEN,CONFIRMED on SonarQube 10.4 and later, statuses
+OPEN,CONFIRMED,REOPENED on older servers (10.4 deprecated the statuses
+parameter; both select the same issues). Hotspots are counted whatever their
 review status. Only the Python standard library is used. The token is read
 from --token-file or the SONAR_TOKEN environment variable and is never
 printed. HTTP proxy settings from the environment are ignored. Errors exit
@@ -56,7 +58,11 @@ import urllib.parse
 import urllib.request
 
 LANGUAGE = "erlang"
-ISSUE_STATUSES = "OPEN,CONFIRMED,REOPENED"
+# Filters for open issues. Servers that do not know issueStatuses ignore it
+# silently and would count closed issues too, so pick by server version.
+ISSUE_FILTER = {"issueStatuses": "OPEN,CONFIRMED"}
+LEGACY_ISSUE_FILTER = {"statuses": "OPEN,CONFIRMED,REOPENED"}
+ISSUE_FILTER_SINCE = (10, 4)
 DEFAULT_METRICS = "files,ncloc,functions,complexity,comment_lines"
 SNAPSHOT_FORMAT = 1
 # api/issues/search and api/hotspots/search stop paging at 10,000 results.
@@ -75,6 +81,27 @@ class Sonar:
         auth = base64.b64encode((token + ":").encode("utf-8")).decode("ascii")
         self.headers = {"Authorization": "Basic " + auth}
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._version = None
+        self._rule_keys = None
+
+    def version(self):
+        if self._version is None:
+            self._version = self.text("/api/server/version")
+        return self._version
+
+    def issue_filter(self):
+        """The open-issue filter this server understands."""
+        if version_tuple(self.version()) >= ISSUE_FILTER_SINCE:
+            return dict(ISSUE_FILTER)
+        return dict(LEGACY_ISSUE_FILTER)
+
+    def rule_keys(self):
+        """Keys of all Erlang rules, external ones included; read once."""
+        if self._rule_keys is None:
+            rules = paged(self, "/api/rules/search", "rules",
+                          languages=LANGUAGE, include_external="true", f="repo")
+            self._rule_keys = [rule["key"] for rule in rules]
+        return self._rule_keys
 
     def _call(self, method, path, params):
         query = urllib.parse.urlencode(params)
@@ -147,15 +174,21 @@ def issue_total(data):
     return data.get("paging", {}).get("total", data.get("total", 0))
 
 
-def rule_keys(sonar):
-    """Keys of all Erlang rules, external ones included."""
-    rules = paged(sonar, "/api/rules/search", "rules",
-                  languages=LANGUAGE, include_external="true", f="repo")
-    return [rule["key"] for rule in rules]
+def version_tuple(version):
+    """(major, minor) of a server version such as '9.9.6.92038' or '26.9.0.1234'."""
+    parts = []
+    for part in str(version).split(".")[:2]:
+        digits = "".join(c for c in part if c.isdigit())
+        if not digits:
+            break
+        parts.append(int(digits))
+    if not parts:
+        raise SonarError(f"cannot read the server version {version!r}")
+    return tuple(parts + [0] * (2 - len(parts)))
 
 
 def count_issues(sonar, project):
-    query = {"projects": project, "statuses": ISSUE_STATUSES}
+    query = {"projects": project, **sonar.issue_filter()}
     data = sonar.get("/api/issues/search", ps=1, facets="rules", **query)
     total = issue_total(data)
     counts = {}
@@ -165,7 +198,7 @@ def count_issues(sonar, project):
     if sum(counts.values()) != total:
         # The rules facet lists a limited number of rules: count rule by rule.
         counts = {}
-        for rule in rule_keys(sonar):
+        for rule in sonar.rule_keys():
             n = issue_total(sonar.get("/api/issues/search", ps=1, rules=rule, **query))
             if n:
                 counts[rule] = n
@@ -222,7 +255,8 @@ def snapshot(args):
         "format": SNAPSHOT_FORMAT,
         "label": args.label,
         "takenAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "server": {"url": args.url, "version": sonar.text("/api/server/version")},
+        "server": {"url": args.url, "version": sonar.version(),
+                   "issueFilter": sonar.issue_filter()},
         "plugin": plugin_version(sonar),
         "projects": {},
     }
@@ -256,9 +290,39 @@ def load_snapshot(path):
             data = json.load(f)
     except (OSError, ValueError) as e:
         raise SonarError(f"{path}: {e}") from None
+    if not isinstance(data, dict):
+        raise SonarError(f"{path}: not a snapshot (expected a JSON object)")
     if data.get("format") != SNAPSHOT_FORMAT:
         raise SonarError(f"{path}: unknown snapshot format {data.get('format')!r}")
+    check_snapshot(path, data)
     return data
+
+
+def check_snapshot(path, data):
+    """Fails with SonarError unless the snapshot has the shape compare() reads."""
+    projects = data.get("projects")
+    if not isinstance(projects, dict):
+        raise SonarError(f"{path}: 'projects' must be an object")
+    for project, entry in projects.items():
+        where = f"{path}: project {project!r}"
+        if not isinstance(entry, dict):
+            raise SonarError(f"{where}: must be an object")
+        for section in ("issues", "hotspots"):
+            counts = entry.get(section)
+            if not isinstance(counts, dict):
+                raise SonarError(f"{where}: '{section}' must be an object")
+            if not isinstance(counts.get("total"), int):
+                raise SonarError(f"{where}: '{section}.total' must be an integer")
+            rules = counts.get("rules")
+            if not isinstance(rules, dict) or not all(
+                    isinstance(n, int) for n in rules.values()):
+                raise SonarError(f"{where}: '{section}.rules' must map rule keys to integers")
+        for section in ("measures", "profile"):
+            if entry.get(section) is not None and not isinstance(entry[section], dict):
+                raise SonarError(f"{where}: '{section}' must be an object")
+    for section in ("server",):
+        if data.get(section) is not None and not isinstance(data[section], dict):
+            raise SonarError(f"{path}: '{section}' must be an object")
 
 
 def describe(snap):
