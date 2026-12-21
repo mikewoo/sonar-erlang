@@ -89,6 +89,10 @@ results as on 26.9.
 
 All available keys are available in SonarQube  dashboard administration or in [ErlangPlugin.java](sonar-erlang-plugin/src/main/java/org/sonar/plugins/erlang/ErlangPlugin.java)
 
+#### File suffixes
+
+`sonar.erlang.file.suffixes` - sets the suffixes of the files analyzed as Erlang, `.erl,.hrl` by default. Versions before 1.8.0 analyze `.erl` files only; set `.erl` to keep that behaviour.
+
 #### EUnit report import
 
 `sonar.erlang.eunit.reportsfolder` - sets the Eunit reports folder, `.eunit` by default.
