@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Header files (`.hrl`) are analyzed by default: the default of `sonar.erlang.file.suffixes` is now
+  `.erl,.hrl` instead of `.erl`. Before, rules and metrics never saw the macros, records, types and
+  functions defined in header files, although most projects list them in `sonar.inclusions`. The number of
+  issues and lines of code goes up after upgrading, and a quality gate may fail. To analyze `.erl` files
+  only, as before, set `sonar.erlang.file.suffixes=.erl` in the project or in the global settings.
+
+### Fixed
+
+- `LineLength` measures each line of a multiline string or comment on its own. Before, the opening line of
+  a triple-quoted `-doc` or `-moduledoc` string was reported even when it was short, and a long line inside
+  such a string was not reported where it is.
+
 ## 1.7.1 (2026-12-18)
 
 The plugin is now maintained independently at https://github.com/mikewoo/sonar-erlang. Rules, quality

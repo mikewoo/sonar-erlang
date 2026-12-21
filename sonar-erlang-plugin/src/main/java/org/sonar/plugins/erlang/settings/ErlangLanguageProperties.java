@@ -29,7 +29,7 @@ import org.sonar.api.resources.Qualifiers;
 public class ErlangLanguageProperties {
 
   public static final String FILE_SUFFIXES_KEY = "sonar.erlang.file.suffixes";
-  public static final String FILE_SUFFIXES_DEFAULT_VALUE = ".erl";
+  public static final String FILE_SUFFIXES_DEFAULT_VALUE = ".erl,.hrl";
 
   private ErlangLanguageProperties() {
     // only statics
