@@ -39,9 +39,10 @@ import org.sonar.sslr.parser.LexerlessGrammar;
 @SqaleConstantRemediation("2min")
 public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar> {
 
+  // "/" is not an arithmetic operator in Erlang: it only appears in arity (foo/1)
+  // and in binary segment types (Value:8/binary), both written without spaces.
   final List<ErlangGrammarImpl> operators = ImmutableList.of(ErlangGrammarImpl.matchop,
-    ErlangGrammarImpl.star, ErlangGrammarImpl.div, ErlangGrammarImpl.plus,
-    ErlangGrammarImpl.minus);
+    ErlangGrammarImpl.star, ErlangGrammarImpl.plus, ErlangGrammarImpl.minus);
   final List<Integer> failedLines = new ArrayList<>();
 
   private int numOfViolations = 0;
@@ -54,26 +55,48 @@ public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar>
   @Override
   public void visitFile(@Nullable AstNode astNode) {
     numOfViolations = 0;
+    failedLines.clear();
   }
 
   @Override
   public void visitNode(AstNode ast) {
     AstNode compTo;
     if (numOfViolations < 100 && !failedLines.contains(ast.getTokenLine())) {
-      if (ast.getNextAstNode() != null && operators.contains(ast.getNextAstNode().getType())) {
-        compTo = ast.getNextAstNode();
+      AstNode next = ast.getNextAstNode();
+      AstNode previous = ast.getPreviousAstNode();
+      if (next != null && operators.contains(next.getType()) && !isExcludedOperator(next)) {
+        if (next.getTokenLine() != ast.getLastToken().getLine()) {
+          return;
+        }
+        compTo = next;
         failedLines.add(check(ast, compTo, false));
-      } else if (ast.getPreviousAstNode() != null
-        && operators.contains(ast.getPreviousAstNode().getType())) {
-        compTo = ast.getPreviousAstNode();
+      } else if (previous != null && operators.contains(previous.getType())
+        && !isExcludedOperator(previous)) {
+        if (previous.getTokenLine() != ast.getTokenLine()) {
+          return;
+        }
+        compTo = previous;
         failedLines.add(check(ast, compTo, true));
       }
     }
   }
 
+  /**
+   * A - or + in front of an expression is a unary operator (-1, -A, +1) and
+   * takes no spaces by definition.
+   */
+  private boolean isExcludedOperator(AstNode operator) {
+    if (operator.getType() == ErlangGrammarImpl.minus || operator.getType() == ErlangGrammarImpl.plus) {
+      AstNode parent = operator.getParent();
+      return parent != null && parent.is(ErlangGrammarImpl.unaryExpression);
+    }
+    return false;
+  }
+
   private int check(AstNode ast, AstNode compTo, boolean previous) {
     int actCol = (previous) ? ast.getToken().getColumn() : ast.getLastToken().getColumn();
-    int actLength = ast.getTokenOriginalValue().length();
+    int actLength = (previous) ? ast.getTokenOriginalValue().length()
+      : ast.getLastToken().getOriginalValue().length();
     int compCol = compTo.getToken().getColumn();
     int compLength = compTo.getTokenOriginalValue().length();
     int actCheckPoint = (previous) ? actCol - 1 : actCol + actLength + 1;
