@@ -34,12 +34,16 @@ import org.sonar.squidbridge.annotations.SqaleConstantRemediation;
 import org.sonar.squidbridge.checks.SquidCheck;
 import org.sonar.sslr.parser.LexerlessGrammar;
 
+import java.util.regex.Pattern;
+
 @Rule(key = "LineLength", priority = Priority.MAJOR)
 @BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
 @SqaleConstantRemediation("1min")
 public class LineLengthCheck extends SquidCheck<LexerlessGrammar> implements AstAndTokenVisitor {
 
   private static final int DEFAULT_MAXIMUM_LINE_LENHGTH = 100;
+
+  private static final Pattern LINE_BREAK = Pattern.compile("\r\n|[\n\r]");
 
   private int lastIncorrectLine;
 
@@ -62,31 +66,36 @@ public class LineLengthCheck extends SquidCheck<LexerlessGrammar> implements Ast
 
   @Override
   public void visitToken(Token token) {
-    if (!token.isGeneratedCode() && lastIncorrectLine != token.getLine()) {
-      int incorrectLine = checkLine(token);
-
-      if (incorrectLine > -1) {
-        lastIncorrectLine = token.getLine();
-        getContext().createLineViolation(this,
-                "The line length is greater than {0,number,integer} authorized.",
-                incorrectLine, maximumLineLength);
+    if (token.isGeneratedCode()) {
+      return;
+    }
+    // Comments come before the token they are attached to, so lines are checked in increasing order.
+    for (Trivia trivia : token.getTrivia()) {
+      if (trivia.isComment()) {
+        checkLines(trivia.getToken());
       }
     }
+    checkLines(token);
   }
 
-  private int checkLine(Token token) {
-    int lineLength = token.getColumn() + token.getValue().length();
-    if (lineLength > maximumLineLength) {
-      return token.getLine();
-    } else if (!token.getTrivia().isEmpty()) {
-      for (Trivia trivia : token.getTrivia()) {
-        if (trivia.isComment()
-                && trivia.getToken().getColumn() + trivia.getToken().getValue().length() > maximumLineLength) {
-          return trivia.getToken().getLine();
-        }
+  /**
+   * Checks each physical line of a token. A string can span several lines (regular strings as well as
+   * OTP 27 triple-quoted strings), so its length is measured line by line and a too long line is reported
+   * where it is, not on the line the string starts on.
+   */
+  private void checkLines(Token token) {
+    String[] lines = LINE_BREAK.split(token.getValue(), -1);
+    int column = token.getColumn();
+    for (int i = 0; i < lines.length; i++) {
+      int line = token.getLine() + i;
+      if (line > lastIncorrectLine && column + lines[i].length() > maximumLineLength) {
+        lastIncorrectLine = line;
+        getContext().createLineViolation(this,
+                "The line length is greater than {0,number,integer} authorized.",
+                line, maximumLineLength);
       }
+      column = 0;
     }
-    return -1;
   }
 
 }

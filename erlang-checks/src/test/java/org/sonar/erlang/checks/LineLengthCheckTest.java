@@ -41,4 +41,14 @@ public class LineLengthCheckTest {
       .withMessage("The line length is greater than 100 authorized.").next().atLine(8)
       .noMore();
   }
+
+  @Test
+  public void multiline_strings_are_measured_per_line() {
+    LineLengthCheck check = new LineLengthCheck();
+
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/checks/linelength_multiline.erl"), check);
+    CheckMessagesVerifier.verify(file.getCheckMessages()).next().atLine(11).next().atLine(18)
+      .noMore();
+  }
 }
