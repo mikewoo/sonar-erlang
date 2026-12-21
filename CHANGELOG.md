@@ -27,6 +27,9 @@
   always written without spaces; a unary `-` or `+` (`-1`, `+1`) that by definition takes no space; an
   operator at the end of a line whose other operand is on the next line; and a pattern match whose left
   side is a macro (`?IS_MQTT_V5 = Channel`) or a record spanning several lines.
+- `ReceiveWithoutAfter` no longer reports a receive that handles `{'DOWN', MRef, process, ...}`. A
+  monitor guarantees the DOWN message, so such a receive cannot wait forever: the wait is bounded by the
+  monitored process's exit.
 
 ## 1.7.1 (2026-12-18)
 

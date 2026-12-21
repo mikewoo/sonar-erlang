@@ -14,3 +14,6 @@ f(Pid, Timeout) ->
     receive {Pid, ok} -> ok after (infinity) -> ok end,
     receive after infinity -> ok end,
     receive {Pid, a} -> receive {Pid, b} -> ok end after 10 -> ok end.
+
+g(Pid, MRef) ->
+    receive {'DOWN', MRef, process, Pid, Reason} -> Reason end.

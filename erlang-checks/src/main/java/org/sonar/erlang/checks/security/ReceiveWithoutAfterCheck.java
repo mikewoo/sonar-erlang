@@ -58,10 +58,33 @@ public class ReceiveWithoutAfterCheck extends SquidCheck<LexerlessGrammar> {
     // receive ... after T -> ... end has a direct "after" child; the after of a try does not belong here
     AstNode after = node.getFirstChild(ErlangGrammarImpl.afterKeyword);
     if (after == null) {
-      getContext().createLineViolation(this, NO_AFTER, node);
-    } else if (hasMessageClauses(after) && isInfinity(after.getNextSibling())) {
+      if (!waitsForDown(node)) {
+        getContext().createLineViolation(this, NO_AFTER, node);
+      }
+    } else if (hasMessageClauses(after) && isInfinity(after.getNextSibling()) && !waitsForDown(node)) {
       getContext().createLineViolation(this, AFTER_INFINITY, node);
     }
+  }
+
+  /**
+   * A receive that handles {'DOWN', MRef, process, ...} cannot hang forever: the monitor guarantees the
+   * DOWN message, and a down clause is present, so the wait is bounded by the monitored process's exit.
+   */
+  private static boolean waitsForDown(AstNode node) {
+    AstNode patternStatements = node.getFirstChild(ErlangGrammarImpl.patternStatements);
+    if (patternStatements == null) {
+      return false;
+    }
+    for (AstNode statement : patternStatements.getChildren(ErlangGrammarImpl.patternStatement)) {
+      AstNode pattern = statement.getFirstChild(ErlangGrammarImpl.pattern);
+      for (AstNode tuple : pattern.getDescendants(ErlangGrammarImpl.tupleLiteral)) {
+        AstNode first = tuple.getFirstChild(ErlangGrammarImpl.expression);
+        if ("DOWN".equals(ErlangAst.atomValue(first))) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
