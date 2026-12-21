@@ -15,6 +15,12 @@
 - `LineLength` measures each line of a multiline string or comment on its own. Before, the opening line of
   a triple-quoted `-doc` or `-moduledoc` string was reported even when it was short, and a long line inside
   such a string was not reported where it is.
+- `FunctionDefAndClausesSeparation` no longer requires a blank line between an attribute and the function
+  that follows it. Before, a function directly after `-define`, `-ifdef`, `-include_lib`, `-compile`,
+  `-endif`, `-record`, `-type`, `-dialyzer`, `-undef` or `-else` was reported when it had no blank line
+  above it. A `-spec` attribute is treated as part of the function definition it precedes, so no blank
+  line is required between the spec and the function, while exactly one blank line is still required
+  between two function definitions.
 
 ## 1.7.1 (2026-12-18)
 
