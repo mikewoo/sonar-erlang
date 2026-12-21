@@ -66,7 +66,11 @@ public class FunctionDefAndClausesSeparationCheck extends SquidCheck<LexerlessGr
        * Check the definition first
        */
       if (ast.getType().equals(ErlangGrammarImpl.functionDeclaration)) {
-        if (previousDefinition != null) {
+        AstNode previousSibling = ast.getPreviousSibling();
+        if (isSpecLikeAttribute(previousSibling)) {
+          // a -spec attribute is part of the definition it precedes
+          check(ast, previousSibling, 0);
+        } else if (!isAttribute(previousSibling) && previousDefinition != null) {
           check(ast, previousDefinition, allowedBlankLinesBetweenDefinitions);
         }
         previousDefinition = ast;
@@ -89,6 +93,28 @@ public class FunctionDefAndClausesSeparationCheck extends SquidCheck<LexerlessGr
     }
   }
 
+  private boolean isSpecLikeAttribute(@Nullable AstNode previous) {
+    if (previous == null) {
+      return false;
+    }
+    if (previous.getType().equals(ErlangGrammarImpl.spec)) {
+      return true;
+    }
+    List<Token> tokens = previous.getTokens();
+    if (tokens.size() >= 2 && "-".equals(tokens.get(0).getValue())) {
+      String tag = tokens.get(1).getValue();
+      return "spec".equals(tag) || "callback".equals(tag);
+    }
+    return false;
+  }
+
+  private boolean isAttribute(@Nullable AstNode previous) {
+    if (previous == null) {
+      return false;
+    }
+    return "-".equals(previous.getTokenValue());
+  }
+
   private void check(AstNode ast, AstNode previous, int threshold) {
     if (diff(ast.getTokenLine(), previous.getLastToken().getLine(), threshold)) {
       boolean hasTrivias = ast.getToken().hasTrivia();
@@ -98,7 +124,7 @@ public class FunctionDefAndClausesSeparationCheck extends SquidCheck<LexerlessGr
             check(ast, ast.getPreviousAstNode(), 0);
           } else {
             getContext().createLineViolation(this,
-              "The line has {0} precending blank line and it should be: {1}.",
+              "The line has {0} preceding blank line and it should be: {1}.",
               ast.getTokenLine(), ast.getTokenLine() - previous.getLastToken().getLine() - 1,
               threshold);
           }
