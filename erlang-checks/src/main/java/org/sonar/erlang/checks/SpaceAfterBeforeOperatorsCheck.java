@@ -94,23 +94,28 @@ public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar>
   }
 
   private int check(AstNode ast, AstNode compTo, boolean previous) {
-    int actCol = (previous) ? ast.getToken().getColumn() : ast.getLastToken().getColumn();
-    int actLength = (previous) ? ast.getTokenOriginalValue().length()
-      : ast.getLastToken().getOriginalValue().length();
-    int compCol = compTo.getToken().getColumn();
-    int compLength = compTo.getTokenOriginalValue().length();
-    int actCheckPoint = (previous) ? actCol - 1 : actCol + actLength + 1;
-    int compCheckPoint = (previous) ? compCol + compLength : compCol;
-    if (actCheckPoint != compCheckPoint) {
+    int opCol = compTo.getToken().getColumn();
+    int opLength = compTo.getTokenValue().length();
+    boolean missingSpace;
+    if (previous) {
+      // the operator directly precedes the operand: require one space after it
+      int operandStart = ast.getToken().getColumn();
+      missingSpace = operandStart == opCol + opLength;
+    } else {
+      // the operator directly follows the operand: require one space before it
+      int operandEnd = ast.getLastToken().getColumn() + ast.getLastToken().getValue().length();
+      missingSpace = opCol == operandEnd;
+    }
+    if (missingSpace) {
       getContext().createLineViolation(this, "No space after operator in column: {0}.",
-        ast.getToken().getLine(), actCol + 1);
+        compTo.getTokenLine(), opCol + 1);
       numOfViolations++;
       if (numOfViolations == 100) {
         getContext().createLineViolation(this,
           "File has reached 100 'No space after operator' violation.",
-          ast.getToken().getLine(), actCol + 1);
+          compTo.getTokenLine(), opCol + 1);
       }
-      return ast.getToken().getLine();
+      return compTo.getTokenLine();
     }
     return -1;
   }
