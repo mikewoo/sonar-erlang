@@ -47,4 +47,24 @@ public class SpaceAfterBeforeOperatorsCheckTest {
       .next().atLine(14).withMessage("No space after operator in column: 8.").noMore();
   }
 
+  @Test
+  public void arity_binary_segment_and_unary_contexts_are_ignored() {
+    SpaceAfterBeforeOperatorsCheck check = new SpaceAfterBeforeOperatorsCheck();
+
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/checks/spaceafteroperator_contexts.erl"), check);
+    CheckMessagesVerifier.verify(file.getCheckMessages())
+      .next().atLine(17).withMessage("No space after operator in column: 5.").noMore();
+  }
+
+  @Test
+  public void macro_and_multi_line_matches_are_ignored() {
+    SpaceAfterBeforeOperatorsCheck check = new SpaceAfterBeforeOperatorsCheck();
+
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/checks/spaceafteroperator_match.erl"), check);
+    CheckMessagesVerifier.verify(file.getCheckMessages())
+      .noMore();
+  }
+
 }

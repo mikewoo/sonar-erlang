@@ -21,6 +21,12 @@
   above it. A `-spec` attribute is treated as part of the function definition it precedes, so no blank
   line is required between the spec and the function, while exactly one blank line is still required
   between two function definitions.
+- `SpaceAfterBeforeOperators` no longer reports operators that are not binary operators, are on another
+  line, or have a multi-token operand. Before, it reported `/` in arity (`fun foo/1`) and in binary
+  segment types (`Value:8/binary`), even though `/` is never an arithmetic operator in Erlang and is
+  always written without spaces; a unary `-` or `+` (`-1`, `+1`) that by definition takes no space; an
+  operator at the end of a line whose other operand is on the next line; and a pattern match whose left
+  side is a macro (`?IS_MQTT_V5 = Channel`) or a record spanning several lines.
 
 ## 1.7.1 (2026-12-18)
 
