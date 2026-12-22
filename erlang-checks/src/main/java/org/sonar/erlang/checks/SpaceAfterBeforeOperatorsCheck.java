@@ -39,8 +39,8 @@ import org.sonar.sslr.parser.LexerlessGrammar;
 @SqaleConstantRemediation("2min")
 public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar> {
 
-  // "/" is not an arithmetic operator in Erlang: it only appears in arity (foo/1)
-  // and in binary segment types (Value:8/binary), both written without spaces.
+  // "/" is left out: the parser gives division (A / B), arity (foo/1) and binary segment
+  // types (Value:8/binary) the same node type, and the last two are written without spaces.
   final List<ErlangGrammarImpl> operators = ImmutableList.of(ErlangGrammarImpl.matchop,
     ErlangGrammarImpl.star, ErlangGrammarImpl.plus, ErlangGrammarImpl.minus);
   final List<Integer> failedLines = new ArrayList<>();
