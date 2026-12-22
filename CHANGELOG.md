@@ -23,12 +23,13 @@
   is still required between two function definitions.
 - `SpaceAfterBeforeOperators` no longer reports operators that are not binary operators, are on another
   line, or are surrounded by more than one space for alignment. Before, it reported `/` in arity
-  (`fun foo/1`) and in binary segment types (`Value:8/binary`), even though `/` is never an arithmetic
-  operator in Erlang and is always written without spaces; a unary `-` or `+` (`-1`, `+1`) that by
-  definition takes no space; an operator at the end of a line whose other operand is on the next line;
-  a pattern match whose left side is a macro (`?IS_MQTT_V5 = Channel`) or a record spanning several
-  lines; and aligned code such as `Scheme   = maps:get(...)`. The message column now points at the
-  operator itself.
+  (`fun foo/1`) and in binary segment types (`Value:8/binary`), which are written without spaces; a
+  unary `-` or `+` (`-1`, `+1`) that by definition takes no space; an operator at the end of a line
+  whose other operand is on the next line; a pattern match whose left side is a macro
+  (`?IS_MQTT_V5 = Channel`) or a record spanning several lines; and aligned code such as
+  `Scheme   = maps:get(...)`. The message column now points at the operator itself. The rule no longer
+  checks `/` at all, because it cannot tell division from arity and binary segment types, so a
+  division without spaces such as `A/B` is not reported either.
 - `ReceiveWithoutAfter` no longer reports a receive that handles `{'DOWN', MRef, process, ...}`. A
   monitor guarantees the DOWN message, so such a receive cannot wait forever: the wait is bounded by the
   monitored process's exit.
