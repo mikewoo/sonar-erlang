@@ -470,8 +470,11 @@ public enum ErlangGrammarImpl implements GrammarRuleKey {
     // A form made only of macro calls, e.g. ?FIELDS(a); ?FIELDS(b).  (each one expands to function clauses)
     b.rule(macroElement).is(macroLiteral, b.zeroOrMore(semi, macroLiteral), dot);
 
+    // The last alternative is an attribute that comes whole from a macro:
+    // -?TYPE(t()). where ?TYPE(T) expands to type(T :: ...)
     b.rule(moduleHeadAttr).is(b.firstOf(moduleAttr, fileAttr, exportAttr, compileAttr, defineAttr,
-      importAttr, typeSpec, spec, recordAttr, flowControlAttr, behaviourAttr, genericAttr, anyAttr)).skipIfOneChild();
+      importAttr, typeSpec, spec, recordAttr, flowControlAttr, behaviourAttr, genericAttr, anyAttr,
+      b.sequence(minus, macroLiteral, dot))).skipIfOneChild();
 
     // -record(name, {...}). and OTP 29 (EEP-79) native records: -record #name{a, b = 1 :: integer()}.
     // The body is scanned token by token (like -type/-spec) up to the dot that ends the form.
@@ -542,7 +545,10 @@ public enum ErlangGrammarImpl implements GrammarRuleKey {
       dot);
 
     // TODO: is it possible to have something like: -export().?
-    b.rule(funcExport).is(lbracket, b.zeroOrMore(funcArity, b.zeroOrMore(comma, funcArity)), rbracket);
+    // The list can also come from a macro: -export(?CALLBACKS).
+    b.rule(funcExport).is(b.firstOf(
+      b.sequence(lbracket, b.zeroOrMore(funcArity, b.zeroOrMore(comma, funcArity)), rbracket),
+      macroLiteral));
   }
 
   private static void functions(LexerlessGrammarBuilder b) {
@@ -723,7 +729,10 @@ public enum ErlangGrammarImpl implements GrammarRuleKey {
         ));
 
     b.rule(macroLiteralSimple).is(questionmark, atomOrIdentifier);
-    b.rule(macroLiteralFunction).is(questionmark, atomOrIdentifier, arguments);
+    // The preprocessor substitutes macro arguments as text, so an argument can also be a binary
+    // segment, e.g. ?PARSE(V:64/unsigned). Tried only when the arguments are not all expressions.
+    b.rule(macroLiteralFunction).is(questionmark, atomOrIdentifier, b.firstOf(arguments,
+      b.sequence(lparenthesis, b.optional(binaryElement, b.zeroOrMore(comma, binaryElement)), rparenthesis)));
     b.rule(macroLiteralVarName).is(questionmark, questionmark, identifier);
 
     b.rule(tupleLiteral).is(lcurlybrace, b.zeroOrMore(b.firstOf(comma, expression)), rcurlybrace);

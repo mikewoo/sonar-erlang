@@ -269,6 +269,22 @@ public class ErlangModernSyntaxTest {
         "?PARSE_XML_DECL(Bytes, State)."));
   }
 
+  @Test
+  public void binarySegmentsAsMacroArguments() {
+    assertThat(g.rule(ErlangGrammarImpl.module))
+      .matches(code("-define(SIMPLE_PARSE_TABLE(BType, Pattern, RType),",
+        "  parse_table(<<NLen:8/unsigned, NameString:NLen/binary,",
+        "               BType, Pattern, Rest/binary>>) ->",
+        "    [{NameString, RType, Value} | parse_table(Rest)]).",
+        "parse_table(<<>>) -> [];",
+        "?SIMPLE_PARSE_TABLE($T, Value:64/unsigned, timestamp);",
+        "?SIMPLE_PARSE_TABLE($b, Value:8/signed, byte)."));
+    assertThat(g.rule(ErlangGrammarImpl.macroLiteral))
+      .matches("?M(V:64/unsigned)")
+      .matches("?M(<<B/binary>>, X:8)")
+      .matches("?M(A + 1, f(B))");
+  }
+
   private static String code(String... lines) {
     return Joiner.on("\n").join(lines);
   }

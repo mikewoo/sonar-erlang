@@ -195,6 +195,33 @@ public class ModuleAttributesTest {
   }
 
   @Test
+  public void exportListFromMacro() {
+    assertThat(b.rule(ErlangGrammarImpl.module))
+      .matches(code("-define(CALLBACKS, [init/1, close/1]).",
+        "-export(?CALLBACKS).",
+        "-dialyzer({nowarn_function, ?CALLBACKS})."))
+      .matches("-export(?CALLBACKS(x)).");
+    assertThat(b.rule(ErlangGrammarImpl.exportAttr))
+      .matches("-export([f/1, g/2]).")
+      .notMatches("-export(?A, ?B).")
+      .notMatches("-export(f/1).");
+  }
+
+  @Test
+  public void attributeFromMacro() {
+    assertThat(b.rule(ErlangGrammarImpl.module))
+      .matches(code("-define(protocol_type(T), type(T :: rabbit_framing_amqp_0_9_1:T)).",
+        "-?protocol_type(amqp_field_type()).",
+        "-?protocol_type(amqp_property_type())."))
+      .matches("-?TYPES.")
+      .matches(code("-ifdef(TEST).", "-?TEST_ATTR(x).", "-endif."));
+    assertThat(b.rule(ErlangGrammarImpl.moduleHeadAttr))
+      .matches("-?TYPES.")
+      .notMatches("-?A")
+      .notMatches("-?A(x) y.");
+  }
+
+  @Test
   public void bugs(){
     assertThat(b.rule(ErlangGrammarImpl.module))
       .matches(code(" -define(GEN_FSM, p1_fsm).", "-behaviour(?GEN_FSM)."))
