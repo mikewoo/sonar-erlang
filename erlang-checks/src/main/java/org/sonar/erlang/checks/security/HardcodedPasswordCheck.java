@@ -66,9 +66,10 @@ public class HardcodedPasswordCheck extends AbstractKeyValueCheck {
       return;
     }
     String content = ErlangAst.stringContent(value);
+    String function = ErlangAst.enclosingFunctionName(pair);
     // {"SSL_PWD", <<"ssl_pwd">>} maps a field name to another name; the value is not a secret.
     if (!MASK.matcher(content).matches() && !TEMPLATE.matcher(content).matches() && !content.equalsIgnoreCase(key)
-      && !isTestOrExampleFunction(ErlangAst.enclosingFunctionName(pair))
+      && !isTestOrExampleFunction(function) && !isRedactionFunction(function)
       && !isTestFile()) {
       report(pair, "Make sure this credential (" + key + ") is not a real secret; load it from configuration"
         + " or a secret store instead.");
@@ -104,20 +105,37 @@ public class HardcodedPasswordCheck extends AbstractKeyValueCheck {
   private static final Set<String> EXAMPLE_WORDS = new HashSet<>(Arrays.asList(
     "example", "examples", "sample", "samples"));
 
+  /** Whole '_'-separated words that mark helpers replacing credentials with placeholders for output. */
+  private static final Set<String> REDACTION_WORDS = new HashSet<>(Arrays.asList(
+    "hide", "mask", "redact"));
+
   /**
    * EUnit tests (foo_test, foo_test_) and API documentation helpers (connector_example, sample_response)
    * carry dummy credentials on purpose. The word must stand on its own: resample_config or
    * counterexample_db are not exempt.
    */
   static boolean isTestOrExampleFunction(String name) {
+    if (name != null && (name.endsWith("_test") || name.endsWith("_test_"))) {
+      return true;
+    }
+    return containsWord(name, EXAMPLE_WORDS);
+  }
+
+  /**
+   * Helpers whose name has a whole '_'-separated word hide, mask or redact replace credentials with
+   * placeholders for logs or status output, such as hide_sensitive_args. The word must stand on its
+   * own: unhidden or hideout are not exempt.
+   */
+  static boolean isRedactionFunction(String name) {
+    return containsWord(name, REDACTION_WORDS);
+  }
+
+  private static boolean containsWord(String name, Set<String> words) {
     if (name == null) {
       return false;
     }
-    if (name.endsWith("_test") || name.endsWith("_test_")) {
-      return true;
-    }
     for (String word : name.split("_")) {
-      if (EXAMPLE_WORDS.contains(word)) {
+      if (words.contains(word)) {
         return true;
       }
     }

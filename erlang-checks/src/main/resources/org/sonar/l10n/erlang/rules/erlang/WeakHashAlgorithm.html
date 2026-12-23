@@ -1,7 +1,7 @@
 <p>MD4, MD5 and SHA-1 are no longer considered secure: practical collision attacks exist for all of them. Using them for
 signatures, integrity checks, password storage or tokens is security-sensitive. This rule reports <code>erlang:md5/1</code>,
-<code>erlang:md5_init/0</code> and <code>crypto:hash/2</code>, <code>crypto:hash_init/1</code> with <code>md4</code>,
-<code>md5</code> or <code>sha</code>.</p>
+<code>erlang:md5_init/0</code>, <code>crypto:hash/2</code> and <code>crypto:hash_init/1</code>, and the HMAC calls
+<code>crypto:mac/4</code> and <code>crypto:macN/5</code>, with <code>md4</code>, <code>md5</code> or <code>sha</code>.</p>
 <h2>Ask Yourself Whether</h2>
 <ul>
   <li>the hash protects integrity or authenticity, or is used to store passwords;</li>

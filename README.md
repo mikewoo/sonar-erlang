@@ -51,7 +51,7 @@ The built-in `Sonar way` profile contains 116 rules. It focuses on findings that
 | `RegexInjection` | Hotspot | `re` patterns built from external data (injection, ReDoS) | 1333, 625 |
 | `SshDaemon` | Hotspot | `ssh:daemon/1,2,3` exposing a network service | 284, 306 |
 | `TimingUnsafeCompare` | Hotspot | Secrets (HMAC, signatures, hashes) compared with `=:=` / `==` | 208 |
-| `TlsVerifyNone` | Vulnerability | `{verify, verify_none}` disabling certificate validation | 295 |
+| `TlsVerifyNone` | Vulnerability | `{verify, verify_none}` and the `verify_none` option atom disabling certificate validation | 295 |
 | `UnsafeBinaryToTerm` | Hotspot | `binary_to_term/1` on untrusted data | 502, 400 |
 | `WeakCipherAlgorithm` | Vulnerability | DES, 3DES, Blowfish, RC2, RC4 and ECB mode | 327 |
 | `WeakHashAlgorithm` | Hotspot | MD4, MD5 and SHA-1 | 327, 328 |

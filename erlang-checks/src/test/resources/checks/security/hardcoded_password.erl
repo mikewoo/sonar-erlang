@@ -32,3 +32,15 @@ m() ->
     {#{<<"password">> => <<"x1">>},
      {"api_key", "abc"},
      [{"SSL_PWD", <<"ssl_pwd">>}]}.
+
+hide_sensitive_args(Args) ->
+    [{<<"password">>, <<"hidden_by_ejabberd">>} | Args].
+
+mask_token() ->
+    [{api_key, <<"hidden_by_me">>}].
+
+redact_secret() ->
+    [{secret, "redacted value"}].
+
+unhidden() ->
+    [{password, "real"}].

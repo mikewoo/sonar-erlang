@@ -1,7 +1,10 @@
-<p>The option <code>{verify, verify_none}</code> disables the validation of the peer certificate in <code>ssl</code>,
-<code>httpc</code>, <code>hackney</code>, <code>gun</code> and most other TLS clients. The connection is still encrypted, but
-anyone able to intercept the traffic can impersonate the server (man-in-the-middle). Since OTP 26 the <code>ssl</code> client
-defaults to <code>verify_peer</code>, so <code>verify_none</code> is almost always an explicit downgrade.</p>
+<p>The option <code>{verify, verify_none}</code>, or the bare atom <code>verify_none</code> in an option list as accepted
+by <code>fast_tls</code> (<code>[verify_none | Opts]</code>), disables the validation of the peer certificate in
+<code>ssl</code>, <code>httpc</code>, <code>hackney</code>, <code>gun</code>, <code>fast_tls</code> and most other TLS clients.
+A list that contains both bare atoms (<code>[verify_peer, verify_none]</code>), such as an enumeration of the allowed
+values of a setting, is not reported. The connection is still encrypted, but anyone able to intercept the traffic can
+impersonate the server (man-in-the-middle). Since OTP 26 the <code>ssl</code> client defaults to <code>verify_peer</code>,
+so <code>verify_none</code> is almost always an explicit downgrade.</p>
 <h2>Noncompliant Code Example</h2>
 <pre>
 connect(Host) ->
