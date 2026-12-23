@@ -13,6 +13,8 @@
 - `HardcodedPassword` does not report credential pairs in helper functions whose name has a whole `hide`,
   `mask` or `redact` word, such as `hide_sensitive_args`, where values like `<<"hidden_by_ejabberd">>` are
   placeholders for log output rather than secrets.
+- `TlsVerifyNone` does not report test modules (`*_SUITE.erl`, `*_tests.erl`) or files under a `test`
+  directory. This removes 3 findings in the Cowboy test helper.
 
 ## 1.8.1 (2026-12-23)
 

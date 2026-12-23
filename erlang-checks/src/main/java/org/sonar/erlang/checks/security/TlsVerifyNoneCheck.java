@@ -51,6 +51,9 @@ public class TlsVerifyNoneCheck extends AbstractKeyValueCheck {
 
   @Override
   public void visitNode(AstNode node) {
+    if (TestFiles.isTestFile(getContext().getFile())) {
+      return;
+    }
     if (node.is(ErlangGrammarImpl.listLiteral)) {
       visitList(node);
     } else {
