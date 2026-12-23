@@ -2,9 +2,10 @@
 by <code>fast_tls</code> (<code>[verify_none | Opts]</code>), disables the validation of the peer certificate in
 <code>ssl</code>, <code>httpc</code>, <code>hackney</code>, <code>gun</code>, <code>fast_tls</code> and most other TLS clients.
 A list that contains both bare atoms (<code>[verify_peer, verify_none]</code>), such as an enumeration of the allowed
-values of a setting, is not reported. The connection is still encrypted, but anyone able to intercept the traffic can
-impersonate the server (man-in-the-middle). Since OTP 26 the <code>ssl</code> client defaults to <code>verify_peer</code>,
-so <code>verify_none</code> is almost always an explicit downgrade.</p>
+values of a setting, is not reported. Test modules (<code>*_SUITE.erl</code>, <code>*_tests.erl</code>) and files whose
+parent or grandparent directory is named <code>test</code> are not reported. The connection is still encrypted, but
+anyone able to intercept the traffic can impersonate the server (man-in-the-middle). Since OTP 26 the <code>ssl</code>
+client defaults to <code>verify_peer</code>, so <code>verify_none</code> is almost always an explicit downgrade.</p>
 <h2>Noncompliant Code Example</h2>
 <pre>
 connect(Host) ->

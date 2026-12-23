@@ -127,6 +127,11 @@ public class SecurityChecksTest {
   }
 
   @Test
+  public void tls_verify_none_skips_test_files() {
+    verify("tls_verify_none_tests.erl", new TlsVerifyNoneCheck()).noMore();
+  }
+
+  @Test
   public void weak_tls_version() {
     assertIssues("weak_tls_version.erl", new WeakTlsVersionCheck(),
       "Only allow 'tlsv1.2' and 'tlsv1.3' (and 'dtlsv1.2'): older protocol versions are deprecated.", 5, 7, 11);
