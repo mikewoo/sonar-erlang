@@ -53,4 +53,23 @@ public class ExportOneFunctionPerLineTest {
         "The exported method with arity: refresh/2 is in the same line, but it has different name than the previous arity: update/2.")
       .noMore();
   }
+
+  @Test
+  public void export_list_from_a_macro_is_skipped() {
+    ExportOneFunctionPerLineCheck check = new ExportOneFunctionPerLineCheck();
+
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/checks/export_one_function_per_line_macro.erl"), check);
+    CheckMessagesVerifier
+      .verify(file.getCheckMessages())
+      .next()
+      .atLine(3)
+      .withMessage(
+        "The exported method with arity: stop/0 is in the same line, but it has different name than the previous arity: start/0.")
+      .next()
+      .atLine(6)
+      .withMessage(
+        "The exported method with arity: log/3 is in different line, but it has the same name as the previous arity: log/2.")
+      .noMore();
+  }
 }

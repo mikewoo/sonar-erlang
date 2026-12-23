@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The parser accepts three macro forms that made a file fail to parse: a macro call with a binary segment
+  as an argument (`?SIMPLE_PARSE_TABLE($T, Value:64/unsigned, timestamp);`), an attribute that comes whole
+  from a macro (`-?protocol_type(amqp_field_type()).`), and an `-export` whose function list is a macro
+  (`-export(?STATEFUL_CALLBACKS).`). Before, `ParsingError` reported such a file, and the other rules and
+  metrics skipped it; this affected 3 of the 865 RabbitMQ files that were scanned. The functions of an
+  export list that comes from a macro are not known, so `ExportOneFunctionPerLine` and the public API
+  metrics skip such a list.
+
 ## 1.8.0 (2026-12-21)
 
 ### Changed

@@ -91,6 +91,14 @@ public class ErlangAstScannerTest {
   }
 
   @Test
+  public void public_apis_exported_through_a_macro_are_not_counted() {
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/metrics/export_macro.erl"));
+    assertThat(file.getInt(ErlangMetric.PUBLIC_API)).isEqualTo(1);
+    assertThat(file.getInt(ErlangMetric.PUBLIC_DOC_API)).isEqualTo(1);
+  }
+
+  @Test
   public void lines_of_code() {
     SourceFile file = TestHelper.scanSingleFile(new File(
       "src/test/resources/metrics/lines_of_code.erl"));
