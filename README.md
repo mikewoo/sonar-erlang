@@ -204,8 +204,13 @@ docker build . -t sonar-erlang-build
 
 ### Contributing
 
-Simply create a new [GitHub issue](https://github.com/mikewoo/sonar-erlang/issues) in 2 categories: suggestion, or a bug report.
-If possible, include any useful data like logs, examples, code etc.
+Bug reports and feature suggestions are welcome through the [issue forms](https://github.com/mikewoo/sonar-erlang/issues/new/choose).
+If possible, include useful data such as logs, code examples and the versions of the plugin and SonarQube.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin and submit changes.
+
+## Security
+
+Please report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 

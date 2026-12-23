@@ -1,0 +1,82 @@
+name: Bug report
+description: Report a problem with the plugin, such as a parsing error, a wrong rule result or a report import failure.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please fill in as much of the form as you can, and remove confidential data from code snippets and logs.
+        If you think you found a security vulnerability in the plugin, do not open a public issue; report it privately as described in [SECURITY.md](https://github.com/mikewoo/sonar-erlang/blob/main/SECURITY.md).
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal Erlang snippet, analysis settings or scanner command if possible.
+      placeholder: |
+        Analyze this file with the plugin:
+
+        ```erlang
+        -module(example).
+        ```
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "1.8.1"
+    validations:
+      required: true
+  - type: input
+    id: sonarqube-version
+    attributes:
+      label: SonarQube version and edition
+      placeholder: "SonarQube Community Build 26.9 (26.9.0.129388) or Community Edition 9.9 LTS (9.9.6.92038)"
+    validations:
+      required: true
+  - type: input
+    id: erlang-version
+    attributes:
+      label: Erlang/OTP version
+      description: If relevant, for example for a parsing problem.
+      placeholder: "OTP 27"
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the plugin does the problem concern?
+      options:
+        - Parser or syntax error
+        - Rule or check (name the rule key in the description)
+        - Metrics or highlighting
+        - Report import (EUnit, Common Test, Dialyzer, Xref, Elvis)
+        - Configuration or SonarQube UI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Relevant scanner or server logs, rule messages or screenshots.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this problem has not been reported yet.
+          required: true
+        - label: I tried the latest release of the plugin.
+          required: true
