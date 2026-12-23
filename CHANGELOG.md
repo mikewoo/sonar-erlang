@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed
+
+- `TlsVerifyNone` reports the bare atom `verify_none` in an option list, such as `[verify_none | Opts]`, which
+  libraries like `fast_tls` accept. Before, only `{verify, verify_none}` tuples and map entries were reported,
+  so 2 occurrences in ejabberd were missed.
+- `WeakHashAlgorithm` reports HMAC calls with a weak hash: `crypto:mac/4` and `crypto:macN/5` with `md4`,
+  `md5` or `sha`. Before, only `erlang:md5`, `crypto:hash` and `crypto:hash_init` were checked, so 2
+  HMAC-SHA1 calls in ejabberd were missed.
+- `HardcodedPassword` does not report credential pairs in helper functions whose name has a whole `hide`,
+  `mask` or `redact` word, such as `hide_sensitive_args`, where values like `<<"hidden_by_ejabberd">>` are
+  placeholders for log output rather than secrets.
+
 ## 1.8.1 (2026-12-23)
 
 ### Fixed

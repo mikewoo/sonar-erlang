@@ -27,10 +27,12 @@ import org.sonar.check.Priority;
 import org.sonar.check.Rule;
 import org.sonar.erlang.checks.CheckList;
 import org.sonar.erlang.checks.RuleMetadata;
+import org.sonar.erlang.parser.ErlangGrammarImpl;
 import org.sonar.squidbridge.annotations.SqaleConstantRemediation;
 
 /**
- * {verify, verify_none} disables the validation of the peer certificate (man-in-the-middle).
+ * {verify, verify_none} tuples and map entries, and the bare atom verify_none in an option list (accepted
+ * by fast_tls), disable the validation of the peer certificate (man-in-the-middle).
  */
 @Rule(key = "TlsVerifyNone", priority = Priority.CRITICAL)
 @BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.CRITICAL)
@@ -38,11 +40,49 @@ import org.sonar.squidbridge.annotations.SqaleConstantRemediation;
 @RuleMetadata(type = "VULNERABILITY", cwe = {295}, owaspTop10 = {"A2", "A7"})
 public class TlsVerifyNoneCheck extends AbstractKeyValueCheck {
 
+  private static final String MESSAGE = "Enable certificate validation: use {verify, verify_peer} with"
+    + " {cacerts, public_key:cacerts_get()} or {cacertfile, File}.";
+
+  @Override
+  public void init() {
+    super.init();
+    subscribeTo(ErlangGrammarImpl.listLiteral);
+  }
+
+  @Override
+  public void visitNode(AstNode node) {
+    if (node.is(ErlangGrammarImpl.listLiteral)) {
+      visitList(node);
+    } else {
+      super.visitNode(node);
+    }
+  }
+
+  private void visitList(AstNode list) {
+    if (inPattern(list)) {
+      return;
+    }
+    AstNode verifyNone = null;
+    boolean verifyPeer = false;
+    for (AstNode element : ErlangAst.listElements(list)) {
+      String atom = ErlangAst.atomValue(element);
+      if ("verify_none".equals(atom)) {
+        verifyNone = element;
+      } else if ("verify_peer".equals(atom)) {
+        verifyPeer = true;
+      }
+    }
+    // A list holding both atoms, such as hoconsc:enum([verify_peer, verify_none]), lists the allowed
+    // values of a setting rather than the options of a connection.
+    if (verifyNone != null && !verifyPeer) {
+      report(verifyNone, MESSAGE);
+    }
+  }
+
   @Override
   protected void visitPair(AstNode pair, String key, AstNode value) {
     if ("verify".equals(key) && "verify_none".equals(ErlangAst.atomValue(value))) {
-      report(pair, "Enable certificate validation: use {verify, verify_peer} with {cacerts, public_key:cacerts_get()}"
-        + " or {cacertfile, File}.");
+      report(pair, MESSAGE);
     }
   }
 

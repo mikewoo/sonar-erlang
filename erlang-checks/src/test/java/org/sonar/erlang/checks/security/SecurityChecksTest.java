@@ -77,6 +77,10 @@ public class SecurityChecksTest {
       .next().atLine(6).withMessage("Make sure that hashing with md5 is safe here; use sha256 or stronger for security purposes.")
       .next().atLine(7)
       .next().atLine(8)
+      .next().atLine(12).withMessage("Make sure that hashing with sha is safe here; use sha256 or stronger for security purposes.")
+      .next().atLine(13).withMessage("Make sure that hashing with md5 is safe here; use sha256 or stronger for security purposes.")
+      .next().atLine(14).withMessage("Make sure that hashing with sha is safe here; use sha256 or stronger for security purposes.")
+      .next().atLine(17).withMessage("Make sure that hashing with md4 is safe here; use sha256 or stronger for security purposes.")
       .noMore();
   }
 
@@ -119,7 +123,7 @@ public class SecurityChecksTest {
   public void tls_verify_none() {
     assertIssues("tls_verify_none.erl", new TlsVerifyNoneCheck(),
       "Enable certificate validation: use {verify, verify_peer} with {cacerts, public_key:cacerts_get()}"
-        + " or {cacertfile, File}.", 5, 7, 12, 15);
+        + " or {cacertfile, File}.", 5, 7, 12, 15, 19, 20, 21);
   }
 
   @Test
@@ -148,6 +152,8 @@ public class SecurityChecksTest {
       .next().atLine(32).withMessage("Make sure this credential (password) is not a real secret;"
         + " load it from configuration or a secret store instead.")
       .next().atLine(33).withMessage("Make sure this credential (api_key) is not a real secret;"
+        + " load it from configuration or a secret store instead.")
+      .next().atLine(46).withMessage("Make sure this credential (password) is not a real secret;"
         + " load it from configuration or a secret store instead.")
       .noMore();
   }
@@ -189,6 +195,17 @@ public class SecurityChecksTest {
     org.junit.Assert.assertFalse(HardcodedPasswordCheck.isTestOrExampleFunction("resample_config"));
     org.junit.Assert.assertFalse(HardcodedPasswordCheck.isTestOrExampleFunction("counterexample_db"));
     org.junit.Assert.assertFalse(HardcodedPasswordCheck.isTestOrExampleFunction(null));
+  }
+
+  @Test
+  public void redaction_function_names() {
+    org.junit.Assert.assertTrue(HardcodedPasswordCheck.isRedactionFunction("hide_sensitive_args"));
+    org.junit.Assert.assertTrue(HardcodedPasswordCheck.isRedactionFunction("mask_password"));
+    org.junit.Assert.assertTrue(HardcodedPasswordCheck.isRedactionFunction("redact_secret"));
+    org.junit.Assert.assertFalse(HardcodedPasswordCheck.isRedactionFunction("unhidden"));
+    org.junit.Assert.assertFalse(HardcodedPasswordCheck.isRedactionFunction("hideout"));
+    org.junit.Assert.assertFalse(HardcodedPasswordCheck.isRedactionFunction("connect"));
+    org.junit.Assert.assertFalse(HardcodedPasswordCheck.isRedactionFunction(null));
   }
 
   @Test

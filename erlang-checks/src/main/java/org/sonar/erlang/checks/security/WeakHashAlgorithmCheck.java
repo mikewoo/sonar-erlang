@@ -21,6 +21,7 @@
  */
 package org.sonar.erlang.checks.security;
 
+import com.sonar.sslr.api.AstNode;
 import org.sonar.check.BelongsToProfile;
 import org.sonar.check.Priority;
 import org.sonar.check.Rule;
@@ -33,7 +34,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * MD4, MD5 and SHA-1 are not collision resistant and must not be used for security purposes.
+ * MD4, MD5 and SHA-1 are not collision resistant and must not be used for security purposes,
+ * including as the hash of crypto:mac/4 and crypto:macN/5.
  */
 @Rule(key = "WeakHashAlgorithm", priority = Priority.MAJOR)
 @BelongsToProfile(title = CheckList.REPOSITORY_NAME, priority = Priority.MAJOR)
@@ -44,15 +46,24 @@ public class WeakHashAlgorithmCheck extends AbstractCallCheck {
   /** RIPEMD-160 is not listed: no practical collision is known, and it is still required by Bitcoin-style formats. */
   private static final Set<String> WEAK = new HashSet<>(Arrays.asList("md4", "md5", "sha"));
 
+  private static final String CRYPTO = "crypto";
+
   @Override
   protected void visitCall(ErlangCall call) {
     if (call.is("erlang", "md5", 1) || call.is("erlang", "md5_init", 0)) {
       report(call.node(), message("md5"));
-    } else if (call.is("crypto", "hash", 2) || call.is("crypto", "hash_init", 1)) {
-      String algorithm = ErlangAst.atomValue(call.argument(0));
-      if (algorithm != null && WEAK.contains(algorithm)) {
-        report(call.node(), message(algorithm));
-      }
+    } else if (call.is(CRYPTO, "hash", 2) || call.is(CRYPTO, "hash_init", 1)) {
+      reportIfWeak(call, call.argument(0));
+    } else if (call.is(CRYPTO, "mac", 4) || call.is(CRYPTO, "macN", 5)) {
+      // crypto:mac(Type, Hash, Key, Data) and crypto:macN(Type, Hash, Key, Data, MacLen)
+      reportIfWeak(call, call.argument(1));
+    }
+  }
+
+  private void reportIfWeak(ErlangCall call, AstNode algorithmNode) {
+    String algorithm = ErlangAst.atomValue(algorithmNode);
+    if (algorithm != null && WEAK.contains(algorithm)) {
+      report(call.node(), message(algorithm));
     }
   }
 
