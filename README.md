@@ -79,14 +79,16 @@ A sample project is available on GitHub: https://github.com/SonarSource/sonar-sc
 
 Maven and Ant can also be used to launch analysis on Erlang projects.
 
-The plugin has been tested with SonarQube Community Build `26.9` (26.9.0.129388), by scanning three
+The plugin has been tested with SonarQube Community Build `26.9` (26.9.0.129388), by scanning five
 real-world Erlang code bases: EMQX (1,708 Erlang files, about 385,000 lines of code), RabbitMQ (865
-files) and CouchDB (504 files). Version 1.8.1 parses all files of the three code bases. Version 1.8.0
-fails to parse 3 RabbitMQ files, which use a macro as an attribute name (`-?TYPE(t()).`), as the function
-list of `-export` (`-export(?CALLBACKS).`), or with a binary segment as an argument (`?M(V:64/unsigned)`).
-Version 1.8.1 has also been smoke-tested with SonarQube Community Edition `9.9` LTS (9.9.6.92038): the
-plugin loads, and the Xref and Elvis reports of the sample projects are imported with the same results as
-with 1.8.0.
+files), CouchDB (504 files), ejabberd (356 files, about 124,000 lines of code) and Cowboy 2.23.0 (196
+files). Version 1.8.2 parses all files of the five code bases. It also reports 2 `TlsVerifyNone` and 2
+`WeakHashAlgorithm` findings in ejabberd that 1.8.1 misses, and does not report the `HardcodedPassword`
+false positive on the log redaction helper of ejabberd. Version 1.8.0 fails to parse 3 RabbitMQ files,
+which use a macro as an attribute name (`-?TYPE(t()).`), as the function list of `-export`
+(`-export(?CALLBACKS).`), or with a binary segment as an argument (`?M(V:64/unsigned)`). Version 1.8.2
+has also been smoke-tested with SonarQube Community Edition `9.9` LTS (9.9.6.92038): the plugin loads,
+and the Xref and Elvis reports of the sample projects are imported with the same results as with 1.8.1.
 
 ### Configuration
 
