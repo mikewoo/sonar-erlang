@@ -11,6 +11,13 @@
   metrics skipped it; this affected 3 of the 865 RabbitMQ files that were scanned. The functions of an
   export list that comes from a macro are not known, so `ExportOneFunctionPerLine` and the public API
   metrics skip such a list.
+- `SpaceAfterBeforeOperators` checks the `/` division operator again, but only where `/` really divides:
+  inside a function or a `-if`/`-elif` condition, where it parses as a multiplication. It still ignores
+  arities (`fun foo/1`), binary segment types (`Value:8/binary`, `Rest/binary`, `X/signed-integer`) and
+  function names in attributes (`-export_type([t/0])`, `-compile({inline, [f/1]})`). A slash that is not
+  the first operator of the segment value or whose right side cannot be a type name, as in
+  `<<A*B/binary>>` or `<<A/B>>`, is still reported as division. In 1.8.0 `/` was not checked at all, so a
+  division without spaces such as `A/B` was not reported.
 
 ## 1.8.0 (2026-12-21)
 

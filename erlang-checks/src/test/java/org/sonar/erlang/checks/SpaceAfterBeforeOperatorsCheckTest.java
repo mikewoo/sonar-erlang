@@ -58,6 +58,24 @@ public class SpaceAfterBeforeOperatorsCheckTest {
   }
 
   @Test
+  public void division_inside_functions_is_checked() {
+    SpaceAfterBeforeOperatorsCheck check = new SpaceAfterBeforeOperatorsCheck();
+
+    SourceFile file = TestHelper.scanSingleFile(new File(
+      "src/test/resources/checks/spaceafteroperator_division.erl"), check);
+    CheckMessagesVerifier.verify(file.getCheckMessages())
+      .next().atLine(13).withMessage("No space after operator in column: 9.")
+      .next().atLine(16).withMessage("No space after operator in column: 16.")
+      .next().atLine(27).withMessage("No space after operator in column: 19.")
+      .next().atLine(32).withMessage("No space after operator in column: 12.")
+      .next().atLine(36).withMessage("No space after operator in column: 6.")
+      .next().atLine(39).withMessage("No space after operator in column: 8.")
+      .next().atLine(41).withMessage("No space after operator in column: 8.")
+      .next().atLine(42).withMessage("No space after operator in column: 8.")
+      .next().atLine(46).withMessage("No space after operator in column: 10.").noMore();
+  }
+
+  @Test
   public void macro_and_multi_line_matches_are_ignored() {
     SpaceAfterBeforeOperatorsCheck check = new SpaceAfterBeforeOperatorsCheck();
 

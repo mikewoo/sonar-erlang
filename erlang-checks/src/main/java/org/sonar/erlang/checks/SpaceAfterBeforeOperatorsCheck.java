@@ -22,10 +22,14 @@
 package org.sonar.erlang.checks;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import com.sonar.sslr.api.AstNode;
+import com.sonar.sslr.api.AstNodeType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 
 import org.sonar.check.Priority;
@@ -39,10 +43,13 @@ import org.sonar.sslr.parser.LexerlessGrammar;
 @SqaleConstantRemediation("2min")
 public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar> {
 
-  // "/" is left out: the parser gives division (A / B), arity (foo/1) and binary segment
-  // types (Value:8/binary) the same node type, and the last two are written without spaces.
+  private static final Set<AstNodeType> ARITHMETIC_EXPRESSIONS = ImmutableSet.of(
+    ErlangGrammarImpl.unaryExpression, ErlangGrammarImpl.otherArithmeticExpression,
+    ErlangGrammarImpl.multiplicativeExpression, ErlangGrammarImpl.additiveExpression);
+  private static final Pattern TYPE_SPECIFIER_TOKEN = Pattern.compile("[a-z][A-Za-z0-9_@]*");
+
   final List<ErlangGrammarImpl> operators = ImmutableList.of(ErlangGrammarImpl.matchop,
-    ErlangGrammarImpl.star, ErlangGrammarImpl.plus, ErlangGrammarImpl.minus);
+    ErlangGrammarImpl.star, ErlangGrammarImpl.div, ErlangGrammarImpl.plus, ErlangGrammarImpl.minus);
   final List<Integer> failedLines = new ArrayList<>();
 
   private int numOfViolations = 0;
@@ -88,9 +95,132 @@ public class SpaceAfterBeforeOperatorsCheck extends SquidCheck<LexerlessGrammar>
   private boolean isExcludedOperator(AstNode operator) {
     if (operator.getType() == ErlangGrammarImpl.minus || operator.getType() == ErlangGrammarImpl.plus) {
       AstNode parent = operator.getParent();
-      return parent != null && parent.is(ErlangGrammarImpl.unaryExpression);
+      if (parent != null && parent.is(ErlangGrammarImpl.unaryExpression)) {
+        return true;
+      }
     }
-    return false;
+    if (operator.getType() == ErlangGrammarImpl.div) {
+      return !isDivision(operator);
+    }
+    // The '-' that joins the atoms of a segment type, as in <<Y/signed-integer>>
+    return operator.getType() == ErlangGrammarImpl.minus && isBinarySegmentType(operator);
+  }
+
+  /**
+   * The slash token is division (A / B) only where it parses as a multiplication inside Erlang
+   * code that runs: a function body or a -if/-elif condition. It is not division in an arity
+   * (fun foo/1, whose node is funcArity), or in an attribute list that names functions
+   * (-export_type([t/0]), -compile({inline, [f/1]}), -ignore_xref([f/1])).
+   */
+  private static boolean isDivision(AstNode operator) {
+    AstNode parent = operator.getParent();
+    if (parent == null || !parent.is(ErlangGrammarImpl.multiplicativeExpression)) {
+      return false;
+    }
+    if (isBinarySegmentType(operator)) {
+      return false;
+    }
+    return operator.hasAncestor(ErlangGrammarImpl.functionDeclaration)
+      || operator.hasAncestor(ErlangGrammarImpl.ifAttr)
+      || operator.hasAncestor(ErlangGrammarImpl.elifAttr);
+  }
+
+  /**
+   * A whole binary segment can be written without a size, as Rest/binary or X/signed-integer. The
+   * grammar reads it as an arithmetic expression directly under binaryElement, with the slash
+   * introducing the type specifier. Such a slash is a type, not a division, only when the part
+   * after the slash is the type name: atoms joined with '-'. A variable or number there,
+   * as in <<A/B>>, cannot be a type, so the slash is a division after all; a preceding
+   * operator, as in <<A*B/binary>>, makes it a division too. A division in parentheses
+   * (A/B) is wrapped in another expression and stays a division.
+   */
+  private static boolean isBinarySegmentType(AstNode operator) {
+    AstNode node = operator.getParent();
+    while (node != null && ARITHMETIC_EXPRESSIONS.contains(typeOf(node.getParent()))) {
+      node = node.getParent();
+    }
+    if (node == null) {
+      return false;
+    }
+    AstNode expression = node.getParent();
+    if (expression == null || !expression.is(ErlangGrammarImpl.expression)) {
+      return false;
+    }
+    AstNode binaryElement = expression.getParent();
+    return binaryElement != null && binaryElement.is(ErlangGrammarImpl.binaryElement)
+      && isTypeSuffix(operator);
+  }
+
+  /**
+   * The part structurally after the slash (or after the '-' that joins type atoms) is the type
+   * name. Only sibling nodes on the right are inspected, so a slash inside the left operand,
+   * as in (f(<<X/binary>>))/binary, is not mistaken for the segment's slash. A type name can be
+   * several atoms joined with '-', as in X/unsigned-big-integer.
+   */
+  private static boolean isTypeSuffix(AstNode operator) {
+    AstNode multiplicative = operator.getType() == ErlangGrammarImpl.div
+      ? operator.getParent() : leadingMultiplicative(operator);
+    if (multiplicative == null || !multiplicative.is(ErlangGrammarImpl.multiplicativeExpression)) {
+      return false;
+    }
+    AstNode slash = operator.getType() == ErlangGrammarImpl.div
+      ? operator : lastDirectChild(multiplicative, ErlangGrammarImpl.div);
+    // The type slash is the first operator of the segment value: after it only the type name
+    // follows. A preceding '*' or '/', as in <<A*B/binary>>, makes it a division, not a type.
+    if (slash == null || multiplicative.getChildren().indexOf(slash) != 1) {
+      return false;
+    }
+    List<AstNode> suffix = new ArrayList<>();
+    appendChildrenAfter(multiplicative, slash, suffix);
+    AstNode child = multiplicative;
+    while (child.getParent() != null && child.getParent().is(ErlangGrammarImpl.additiveExpression)) {
+      AstNode additive = child.getParent();
+      appendChildrenAfter(additive, child, suffix);
+      child = additive;
+    }
+    return !suffix.isEmpty() && suffix.stream().allMatch(SpaceAfterBeforeOperatorsCheck::containsTypeTokensOnly);
+  }
+
+  /**
+   * The leading multiplication of the additive expression around a '-' between type atoms, as in
+   * X/unsigned-big-integer. An additive node keeps the leading multiplicative and every
+   * operator/operand pair as direct children, so the slash is in that leading multiplicative.
+   */
+  private static AstNode leadingMultiplicative(AstNode minus) {
+    AstNode additive = minus.getParent();
+    if (additive == null || !additive.is(ErlangGrammarImpl.additiveExpression)) {
+      return null;
+    }
+    return additive.getFirstChild(ErlangGrammarImpl.multiplicativeExpression);
+  }
+
+  private static void appendChildrenAfter(AstNode parent, AstNode child, List<AstNode> suffix) {
+    List<AstNode> children = parent.getChildren();
+    for (int i = children.indexOf(child) + 1; i < children.size(); i++) {
+      suffix.add(children.get(i));
+    }
+  }
+
+  private static AstNode lastDirectChild(AstNode node, AstNodeType type) {
+    List<AstNode> children = node.getChildren();
+    for (int i = children.size() - 1; i >= 0; i--) {
+      if (children.get(i).getType() == type) {
+        return children.get(i);
+      }
+    }
+    return null;
+  }
+
+  private static boolean containsTypeTokensOnly(AstNode node) {
+    return node.getTokens().stream().allMatch(SpaceAfterBeforeOperatorsCheck::isTypeToken);
+  }
+
+  private static boolean isTypeToken(com.sonar.sslr.api.Token token) {
+    return "-".equals(token.getValue()) || TYPE_SPECIFIER_TOKEN.matcher(token.getValue()).matches();
+  }
+
+  private static AstNodeType typeOf(@Nullable AstNode node) {
+    return node == null ? null : node.getType();
   }
 
   private int check(AstNode ast, AstNode compTo, boolean previous) {
