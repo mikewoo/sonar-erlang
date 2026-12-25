@@ -4,3 +4,23 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # These artifacts set the oldest SonarQube version the plugin supports (9.9 LTS).
+    # Upgrade them by hand, together with a smoke test on 9.9 and the latest server.
+    ignore:
+      - dependency-name: "org.sonarsource.parent:*"
+      - dependency-name: "org.sonarsource.api.plugin:*"
+      - dependency-name: "org.sonarsource.sonarqube:*"
+      - dependency-name: "org.sonarsource.sslr:*"
+      - dependency-name: "org.sonarsource.sslr-squid-bridge:*"
+    groups:
+      maven-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
